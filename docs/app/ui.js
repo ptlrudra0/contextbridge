@@ -146,7 +146,7 @@ function renderProject(id) {
       <input type="text" id="q" placeholder="Ask this project's memory">
       <button id="go" class="ghost">Search</button>
     </div>
-    <h2 id="list-label">Stored in this project (${items.length})</h2>
+    <h2 id="list-label" class="label">Stored in this project (${items.length})</h2>
     <div id="items">${items.length ? items.map(itemHtml).join("")
       : `<div class="empty">Nothing stored yet. <a href="#/capture/${esc(project.id)}" style="color:var(--accent)">Capture the first item.</a></div>`}</div>
     <p class="footnote">Search only sees items in this project, plus items other projects have shared in.</p>`;
@@ -175,7 +175,12 @@ function renderProject(id) {
     if (!q) { renderProject(project.id); return; }
     try {
       const results = api.search(project.id, q, 8);
-      label.textContent = results.length ? `${results.length} result(s) for "${q}"` : `No results for "${q}"`;
+      label.classList.add("results");
+      label.textContent = results.length === 0
+        ? `No results for "${q}"`
+        : results.length === 1
+          ? `1 result for "${q}"`
+          : `${results.length} results for "${q}"`;
       list.innerHTML = results.length
         ? results.map((r) => `
         <div class="item">

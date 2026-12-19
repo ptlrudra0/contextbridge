@@ -306,3 +306,12 @@ td:last-child, th:last-child { white-space: nowrap; }
 .slim a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
 .slim a:hover { color: var(--ink); }
 .slim .dot { opacity: 0.6; }
+
+/* result line reads as a sentence, not a shout */
+h2.results {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 500;
+}
