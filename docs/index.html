@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ContextBridge - project-aware memory for AI clients</title>
+<meta name="description" content="A local memory layer that AI clients reach over MCP. Separate memory per project, semantic search inside a project, explicit sharing between projects.">
+<style>
+  :root {
+    --bg: #fbfaf7;
+    --ink: #17181a;
+    --muted: #6f6d68;
+    --line: #e5e1da;
+    --accent: #b1502b;
+    --accent-soft: #f6ece6;
+    --max: 820px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: ui-sans-serif, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+  header {
+    display: flex; align-items: center; gap: 16px;
+    padding: 26px 0 18px; border-bottom: 1px solid var(--line);
+  }
+  .brand {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-family: ui-serif, Georgia, "Times New Roman", serif; font-size: 19px;
+  }
+  .mark { width: 10px; height: 10px; border-radius: 2px; background: var(--accent); }
+  header nav { margin-left: auto; display: flex; gap: 18px; font-size: 14px; color: var(--muted); }
+  header nav a:hover { color: var(--ink); }
+  h1 {
+    font-family: ui-serif, Georgia, "Times New Roman", serif;
+    font-size: 40px; line-height: 1.15; font-weight: 500; letter-spacing: -0.02em;
+    margin: 56px 0 16px;
+  }
+  .lede { font-size: 18px; color: #2b2c2e; max-width: 58ch; margin: 0 0 18px; }
+  .kicker { color: var(--muted); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
+  h2 {
+    font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600; margin: 56px 0 14px;
+  }
+  p { margin: 0 0 14px; }
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .card { border-top: 1px solid var(--ink); padding-top: 12px; }
+  .card h3 { margin: 0 0 6px; font-size: 15.5px; }
+  .card p { color: var(--muted); font-size: 14.5px; margin: 0; }
+  pre {
+    background: #fff; border: 1px solid var(--line); border-radius: 8px;
+    padding: 14px 16px; overflow-x: auto; font-size: 13.5px; line-height: 1.5;
+  }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; }
+  .shot { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
+  .shot img { display: block; width: 100%; height: auto; }
+  .caption { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  ul.plain { list-style: none; padding: 0; margin: 0; }
+  ul.plain li { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  ul.plain li span { color: var(--muted); }
+  .quote {
+    border-left: 2px solid var(--accent); padding: 4px 0 4px 16px;
+    color: #2b2c2e; font-size: 15px; margin: 18px 0;
+  }
+  footer { margin: 72px 0 40px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13.5px; }
+  @media (max-width: 700px) {
+    h1 { font-size: 30px; margin-top: 36px; }
+    .cols { grid-template-columns: 1fr; gap: 18px; }
+    header nav { gap: 12px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <a class="brand" href="./"><span class="mark"></span>ContextBridge</a>
+    <nav>
+      <a href="https://github.com/ptlrudra0/contextbridge">Repository</a>
+      <a href="https://github.com/ptlrudra0/contextbridge#readme">README</a>
+      <a href="#run">Run it</a>
+    </nav>
+  </header>
+
+  <h1>Project-aware memory for AI clients.</h1>
+  <p class="lede">An assistant that forgets every session makes you repeat yourself. ContextBridge keeps memory
+  per project, lets the assistant search inside one project over MCP, and shares an item with another project
+  only when you say so. It runs on your machine: SQLite, a small local embedding model, no cloud, no keys.</p>
+  <p class="kicker">AWS SBG CHARUSAT Cloud Project Showcase &middot; 29 December 2026 &middot; Track 1, Generative AI and Agentic AI</p>
+
+  <h2>The problem</h2>
+  <p>A notes app is a flat pile written for a human to read. An AI client cannot ask it a question, and even if it
+  could, it would see everything: the work project and the personal one in the same answer. Memory for AI needs a
+  boundary that the model cannot cross by accident.</p>
+
+  <h2>How it works</h2>
+  <div class="cols">
+    <div class="card">
+      <h3>1. Capture into a project</h3>
+      <p>Every item is a decision, constraint, finding or note, saved into exactly one project from the dashboard,
+      the CLI or the AI client itself.</p>
+    </div>
+    <div class="card">
+      <h3>2. Search inside it</h3>
+      <p>The item is embedded by a local model. A query is scored against the items in that project only, with
+      cosine similarity in process.</p>
+    </div>
+    <div class="card">
+      <h3>3. Share on purpose</h3>
+      <p>A share writes one row. The item keeps its origin, the receiving project can find it, and every result
+      says where it came from.</p>
+    </div>
+  </div>
+
+  <h2>The isolation guarantee</h2>
+  <p>The candidate set for a search is built in SQL, before any scoring. Nothing outside it is loaded:</p>
+  <pre><code>FROM items i
+JOIN embeddings e ON e.item_id = i.id
+LEFT JOIN shares s ON s.item_id = i.id AND s.to_project_id = :p
+WHERE i.project_id = :p OR s.id IS NOT NULL</code></pre>
+  <div class="quote">Ask the same question in two projects: the first answers, the second returns nothing.
+  Share the item, ask again, and the second project now answers with the item marked "shared from" its origin.</div>
+
+  <h2>The dashboard</h2>
+  <div class="shot"><img src="screens/project.png" alt="A project's items with kind chips, dates and a share action"></div>
+  <p class="caption">What is stored inside a project, with search over it. Capture, project list and the share log are
+  the other three screens.</p>
+
+  <div class="shot" style="margin-top:22px"><img src="screens/shared.png" alt="Every share between projects in one table"></div>
+  <p class="caption">Every crossing between projects, in one place.</p>
+
+  <h2>Verified, not claimed</h2>
+  <p>The repository ships a transcript of a real run through the official MCP Python SDK client: two projects,
+  three saved items, a query that answers inside its project, the same query empty in the other, an explicit
+  share, then the same query returning the shared item. The same sequence is an automated test.</p>
+
+  <h2 id="run">Run it</h2>
+  <pre><code>git clone https://github.com/ptlrudra0/contextbridge
+cd contextbridge
+python -m pip install -e .
+contextbridge serve      # dashboard on http://127.0.0.1:8765</code></pre>
+  <p>Add the MCP server to Claude Desktop or Cursor with one block of config, then ask the assistant to search a
+  project. Full steps, architecture and the engineering decisions are in the
+  <a href="https://github.com/ptlrudra0/contextbridge#readme">README</a>.</p>
+
+  <h2>What is deliberately not built</h2>
+  <ul class="plain">
+    <li>Accounts, auth or multi-user sync <span>- one person, one machine, one file</span></li>
+    <li>Cloud storage or AWS services <span>- the demo must not depend on venue wifi or a bill</span></li>
+    <li>Browser and phone capture <span>- capture is the dashboard, the CLI or the AI client</span></li>
+    <li>Dedupe, summarise, decay or rerank <span>- memory is kept as written</span></li>
+    <li>A vector index <span>- brute force over one project's items is microseconds at this size</span></li>
+  </ul>
+
+  <footer>
+    ContextBridge &middot; <a href="https://github.com/ptlrudra0/contextbridge">github.com/ptlrudra0/contextbridge</a> &middot; MIT
+  </footer>
+</div>
+</body>
+</html>
