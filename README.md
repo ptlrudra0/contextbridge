@@ -44,6 +44,21 @@ Nothing outside that set is ever loaded, scored or filtered afterwards. A projec
 in another project's results unless a row exists in `shares` for it. The tests in `tests/test_core.py`
 assert this in both directions, and `demo/transcript.txt` shows it happening through a real MCP client.
 
+## Two builds, one behaviour
+
+| | Browser build (`docs/`) | Python build (this package) |
+| --- | --- | --- |
+| What runs | SQLite in WebAssembly (sql.js) in the page, data saved to local storage | SQLite on disk, MCP server over stdio |
+| Who uses it | anyone with the link, nothing to install | Claude Desktop, Cursor, any MCP client |
+| Search | TF-IDF lexical scoring, computed in the page | local embedding model (model2vec, 512 dims), cosine in process |
+| Isolation | same SQL `WHERE` clause | same SQL `WHERE` clause |
+| Honest limit | matches words, not meaning | matches meaning |
+
+The browser build at https://ptlrudra0.github.io/contextbridge/ is the same schema, the same isolation query and
+the same four screens. It exists so a judge can open a link and use the thing without installing Python. The
+MCP server is the headline claim and the part with the real embedding model; `demo/transcript.txt` is its
+verified run.
+
 ## Quickstart
 
 Python 3.10 or newer.
