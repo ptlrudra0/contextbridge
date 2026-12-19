@@ -83,6 +83,42 @@ def main() -> int:
         assert "Nothing shared" in page.inner_text("body")
         print("PASS shared screen starts empty")
 
+        # share the item into a second project, from the item itself
+        page.goto(f"{base}/#/projects")
+        page.wait_for_timeout(300)
+        page.fill('input[name="name"]', "Orion")
+        page.click('button[type="submit"]')
+        page.wait_for_timeout(600)
+        page.goto(f"{base}/#/projects")
+        page.wait_for_timeout(300)
+        page.click("text=Apollo")
+        page.wait_for_timeout(500)
+        page.click('button[data-role="toggle-share"]')
+        page.wait_for_timeout(200)
+        page.select_option('select[data-role="target"]', label="Orion")
+        page.click('button[data-role="share"]')
+        page.wait_for_timeout(700)
+        print("PASS share an item from the project screen")
+
+        page.goto(f"{base}/#/shared")
+        page.wait_for_timeout(500)
+        shared_text = page.inner_text("body")
+        assert "Apollo" in shared_text and "Orion" in shared_text, "share row missing"
+        print("PASS share appears on the shared screen")
+
+        # the shared item is now findable from the other project, and labelled
+        con = store._con()
+        orion_id = con.execute("SELECT id FROM projects WHERE name = 'Orion'").fetchone()["id"]
+        con.close()
+        page.goto(f"{base}/#/p/{orion_id}")
+        page.wait_for_timeout(500)
+        page.fill("#q", "how many database connections")
+        page.click("#go")
+        page.wait_for_timeout(700)
+        orion_text = page.inner_text("#items")
+        assert "shared from Apollo" in orion_text, f"shared label missing: {orion_text[:300]}"
+        print("PASS shared item shows up in the other project, labelled")
+
         assert not errors, f"console errors: {errors}"
         print("PASS no console errors")
         browser.close()
