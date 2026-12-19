@@ -65,6 +65,9 @@ contextbridge inspect          # what is stored where
 contextbridge serve            # dashboard at http://127.0.0.1:8765
 ```
 
+On Windows, use PowerShell: `python -m pip install -e .`, then
+`$env:CONTEXTBRIDGE_DB = "$HOME\.contextbridge\contextbridge.db"` if you want an explicit file.
+
 No model and no network? Force the zero-dependency lexical fallback:
 
 ```bash

@@ -83,6 +83,12 @@ def cmd_inspect(store: Store, args) -> None:
         print(f"share: {s['from_project']} -> {s['to_project']}  {s['title']}")
 
 
+def cmd_mcp(store: Store, args) -> None:
+    from .server import build_server
+
+    build_server(str(store.path)).run("stdio")
+
+
 def cmd_serve(store: Store, args) -> None:
     from .dashboard import serve
 
@@ -148,8 +154,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.set_defaults(func=cmd_serve)
 
     sp = sub.add_parser("mcp", help="run the MCP server on stdio")
-    sp.set_defaults(func=lambda store, args: __import__(
-        "contextbridge.server", fromlist=["main"]).main())
+    sp.set_defaults(func=cmd_mcp)
 
     return p
 
