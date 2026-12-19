@@ -162,7 +162,7 @@ project, and every result says where it came from.
 
 ```
 contextbridge/       package: db, embeddings, store, server (MCP), cli, dashboard, static/
-tests/               13 unit tests: isolation, sharing, packs, indexing
+tests/               14 tests: isolation, sharing, packs, indexing, MCP end to end
 demo/                MCP client transcript run, seed data, screenshots, client configs
 docs/                demo script, one-page brief
 ```

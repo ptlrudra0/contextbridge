@@ -12,7 +12,7 @@ explicitly shares it.
   scoped to a project, context pack for a session, explicit share, list shares. Works in Claude Desktop,
   Cursor, or any MCP client, and in a script.
 - **Isolation enforced in SQL.** The candidate set for a search is `own items UNION items shared into
-  this project`, built in the query. Nothing else is scored. 13 unit tests, including both directions of
+  this project`, built in the query. Nothing else is scored. 14 tests, including an end-to-end MCP client run and both directions of
   the isolation claim.
 - **Local semantic search.** SQLite for items and metadata, a 60 MB local embedding model (model2vec
   potion-base-32M, 512 dims) for vectors, cosine similarity in process. No cloud, no API key, no account,
@@ -57,7 +57,7 @@ backend behind the same interface - both listed as not built."
 
 ## Numbers
 
-- 7 MCP tools, 13 unit tests, 4 dashboard screens, ~1,200 lines of Python plus ~500 of HTML/CSS/JS.
+- 7 MCP tools, 14 tests, 4 dashboard screens, ~1,900 lines of Python (package, tests, demo) plus ~800 of HTML/CSS/JS.
 - Cold start: model download once (~60 MB), then ~1 s to open the database.
 - Search: one dot product per candidate item inside one project.
 
