@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ContextBridge - project-aware memory for AI clients</title>
-<meta name="description" content="A working, local-first memory layer for AI clients. Separate memory per project, search inside one project, explicit sharing between projects. Runs in your browser here, or over MCP with the Python server.">
+<meta name="description" content="A working, local-first memory layer for AI clients. Separate memory per project, search inside one project, explicit sharing between projects.">
 <link rel="stylesheet" href="./app/app.css">
 </head>
 <body>
@@ -15,6 +15,7 @@
     <a href="#/projects" data-nav="projects">Projects</a>
     <a href="#/capture" data-nav="capture">Capture</a>
     <a href="#/shared" data-nav="shared">Shared</a>
+    <a href="./about.html">About</a>
   </nav>
   <span class="status" id="status">starting</span>
   <a class="repo" href="https://github.com/ptlrudra0/contextbridge">Repo</a>
@@ -24,46 +25,15 @@
   <p class="booting" id="booting">Loading SQLite and opening the local database…</p>
 </main>
 
-<div id="toast" class="toast" hidden></div>
-
-<section class="about">
-  <h2>This page is the app, not a screenshot</h2>
-  <p>Everything above runs in your browser: SQLite compiled to WebAssembly, the database saved to local
-  storage, search scored in the page. Create a project, capture a decision, search inside one project, share
-  an item into another and watch it appear there marked with where it came from. Reload and it is still there.</p>
-
-  <h2>What runs where</h2>
-  <ul>
-    <li><strong>This page</strong> - the same schema and the same isolation query as the Python build, with a
-    TF-IDF lexical scorer (term frequency per item, IDF over the project's items, cosine) in place of a neural
-    model. Honest limit: this build matches words, not meaning.</li>
-    <li><strong>The MCP server</strong> - the headline claim. A Python server that Claude Desktop, Cursor or any
-    MCP client calls, with a real local embedding model (model2vec, 512 dims) and cosine similarity in process.
-    A verified transcript of a two-project run through the official MCP client is in the repository.</li>
-    <li><strong>The dashboard</strong> - the same four screens over SQLite on your machine,
-    <code>contextbridge serve</code>. This page is a faithful port of it.</li>
-  </ul>
-
-  <h2>The isolation rule</h2>
-  <p>The candidate set for a search is built in SQL, before anything is scored. Nothing outside it is loaded:</p>
-  <p><code>WHERE i.project_id = :p OR s.id IS NOT NULL</code> &mdash; own items, plus items explicitly shared
-  into this project. There is no post-filter that could be bypassed.</p>
-
-  <h2>Why the browser build is lexical</h2>
-  <p>A neural embedding model needs a 60 MB download and WebAssembly inference on the visitor's machine. For a
-  page a judge opens once, that is the wrong trade. The browser build therefore scores with TF-IDF over the
-  project's own items, with the same cosine ranking and the same isolation guarantee; the Python build ships the
-  real embedding model behind the same interface. The README says which is which.</p>
-
-  <p><a href="https://github.com/ptlrudra0/contextbridge#readme">README, architecture and the engineering decisions</a>
-  &middot; <a href="https://github.com/ptlrudra0/contextbridge/blob/main/demo/transcript.txt">verified MCP run</a>
-  &middot; <a href="https://github.com/ptlrudra0/contextbridge/blob/main/docs/DEMO.md">live demo script</a></p>
-</section>
-
-<footer class="about">
-  <p style="color:var(--muted);font-size:13.5px">ContextBridge &middot; built for the AWS SBG CHARUSAT Cloud Project Showcase,
-  29 December 2026, track 1 (Generative AI and Agentic AI) &middot; MIT</p>
+<footer class="slim">
+  <span>Runs in this browser only</span>
+  <span class="dot">·</span>
+  <a href="./about.html">What runs where</a>
+  <span class="dot">·</span>
+  <a href="https://github.com/ptlrudra0/contextbridge">Source</a>
 </footer>
+
+<div id="toast" class="toast" hidden></div>
 
 <script src="./app/sql-wasm.js"></script>
 <script type="module" src="./app/ui.js"></script>
