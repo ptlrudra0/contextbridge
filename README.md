@@ -356,30 +356,11 @@ The agent records a new activity item when the foreground process changes. Keep 
 
 This is consent-based, local-agent capture, not an invisible universal recorder. Windows app identity is captured automatically while the agent runs; browser metadata is captured by the extension; terminal commands are captured by the PowerShell profile. Full content from arbitrary desktop apps is not collected. For those apps, use an explicit save/import action or a dedicated connector. The local API currently binds to `127.0.0.1`; it is intended for local integrations, not direct public Internet exposure.
 
-## Universal Windows capture (2.2, superseded by the capture companion above)
+## Universal Windows capture (2.2, replaced by the capture companion)
 
-The Windows companion can capture a text selection from almost any desktop app, not only
-browser tabs or PowerShell. Start the dashboard first, set the active project ID, then run:
-
-```powershell
-$env:CONTEXTBRIDGE_PROJECT = "YOUR_PROJECT_ID"
-.\\run-universal.ps1
-```
-
-Select text in an app and press **Win+Shift+C**. ContextBridge sends a one-shot copy command,
-saves the selected text with the foreground app/process as its source, and restores the previous
-plain-text clipboard content. No content is read until the shortcut is pressed. It does not record
-keystrokes, screenshots, audio, or clipboard history. Press Ctrl+C in the companion terminal to stop.
-
-This is a universal *user-triggered* capture path, not universal automatic app access. It works
-where the app exposes selectable text through the normal Windows copy operation. Protected fields,
-some remote/virtualized apps, canvas-rendered text, and apps that block copying may not provide text.
-For automatic structured context, use an app-specific connector/API or an MCP-capable client.
-
-The browser extension continues to capture page metadata automatically when enabled and selected
-text/notes explicitly. PowerShell command capture remains separate. The Windows foreground agent
-records process changes only. Each capture path uses the same project-scoped store and local API.
-
+The 2.2 drop shipped a second hotkey (`Win+Shift+C`, `run-universal.ps1`) that did part of what the
+capture companion now does. Two hotkeys doing almost the same thing is a support problem, so it is gone:
+use `python -m contextbridge.capture` and **Ctrl+Alt+C** as described above. Nothing it could do is lost.
 
 ## ContextBridge 2.4: opt-in automatic browser capture
 
