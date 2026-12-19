@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "contextbridge"
+version = "0.1.0"
+description = "Project-aware memory for AI clients, exposed over MCP"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Rudra Patel" }]
+dependencies = [
+  "mcp>=1.2",
+  "model2vec>=0.3",
+]
+
+[project.optional-dependencies]
+# Optional: heavier semantic backend if it is already installed.
+sentence-transformers = ["sentence-transformers>=3"]
+
+[project.scripts]
+contextbridge = "contextbridge.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["contextbridge*"]
+
+[tool.setuptools.package-data]
+contextbridge = ["static/*"]
