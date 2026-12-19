@@ -6,10 +6,12 @@ Four minutes. Two projects, one shared item, one honest sentence about what is n
 
 ```bash
 python -m pip install -e .
-python demo/seed_dashboard.py --db %USERPROFILE%\.contextbridge\demo.db
-set CONTEXTBRIDGE_DB=%USERPROFILE%\.contextbridge\demo.db
-contextbridge serve
+python demo/seed_dashboard.py --db demo.db
+contextbridge --db demo.db serve
 ```
+
+The same commands work in PowerShell and in bash. Point the MCP client at the same file by setting
+`CONTEXTBRIDGE_DB` to the absolute path of `demo.db` in its config block.
 
 Open `http://127.0.0.1:8765` in one tab. Have Claude Desktop (or Cursor) open with the ContextBridge
 MCP server configured, pointing at the same `CONTEXTBRIDGE_DB`. Have `docs/BRIEF.md` open on your phone
