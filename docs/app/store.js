@@ -10,7 +10,7 @@
  * about being lexical.
  */
 
-const DB_KEY = "contextbridge.db.v1";
+const DB_KEY = "contextbridge.db.v2";
 const DIM = 256; // kept for schema parity; vectors are sparse now
 
 let SQL = null;
@@ -62,8 +62,16 @@ const newId = (p) => p + "_" + Array.from(crypto.getRandomValues(new Uint8Array(
  * This is a word matcher: it does not know that "database" and "Postgres"
  * are related. The Python build's default is a real embedding model. */
 
+function stem(w) {
+  // deliberately crude: plural -> singular, so "connection" finds "connections"
+  if (w.length > 4 && w.endsWith("ies")) return w.slice(0, -3) + "y";
+  if (w.length > 5 && w.endsWith("es")) return w.slice(0, -2);
+  if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) return w.slice(0, -1);
+  return w;
+}
+
 function tokenize(text) {
-  const words = (text.toLowerCase().match(/[a-z0-9]+/g) || []).filter((w) => w.length > 1);
+  const words = (text.toLowerCase().match(/[a-z0-9]+/g) || []).filter((w) => w.length > 1).map(stem);
   const grams = words.slice();
   for (let i = 0; i < words.length - 1; i++) grams.push(words[i] + " " + words[i + 1]);
   return grams;
