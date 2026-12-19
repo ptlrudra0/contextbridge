@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import math
 import secrets
+import hashlib
 from array import array
 from datetime import datetime, timezone
 from typing import Iterable
@@ -173,6 +174,38 @@ class Store:
             "tags": tag_list,
             "created_at": now,
         }
+
+
+    def save_activity(self, project: str, title: str, body: str, source: str = "app", tags="activity") -> dict:
+        """Save automatically captured activity once; repeated DOM mutations are deduplicated."""
+        proj = self.require_project(project)
+        title = (title or "Activity").strip()[:180]
+        body = (body or "").strip()[:12000]
+        source = (source or "app").strip()[:100]
+        if not body:
+            raise ValueError("activity body is required")
+        canonical = "\n".join((proj["id"], source, title, body))
+        fingerprint = hashlib.sha256(canonical.encode("utf-8", "ignore")).hexdigest()
+        con = self._con()
+        try:
+            row = con.execute(
+                "SELECT i.* FROM capture_dedupe d JOIN items i ON i.id=d.item_id WHERE d.fingerprint=?",
+                (fingerprint,),
+            ).fetchone()
+            if row:
+                return {**self._row_to_item(row), "duplicate": True}
+        finally:
+            con.close()
+        item = self.save_item(proj["id"], title, body, kind="activity", tags=f"{tags},{source}")
+        con = self._con()
+        try:
+            con.execute("INSERT OR IGNORE INTO capture_dedupe(fingerprint,item_id,captured_at) VALUES(?,?,?)",
+                        (fingerprint, item["id"], _now()))
+            con.commit()
+        finally:
+            con.close()
+        item["duplicate"] = False
+        return item
 
     def project_items(self, project: str, include_shared: bool = True) -> list[dict]:
         proj = self.require_project(project)
@@ -380,6 +413,34 @@ class Store:
                 "to_project": target["name"],
                 "note": note,
                 "created_at": now,
+            }
+        finally:
+            con.close()
+
+    def unshare_item(self, item_id: str, to_project: str) -> dict:
+        """Revoke one explicit share without deleting the source item."""
+        target = self.require_project(to_project)
+        con = self._con()
+        try:
+            row = con.execute(
+                """SELECT s.id, i.title, fp.name AS from_project, tp.name AS to_project
+                   FROM shares s
+                   JOIN items i ON i.id = s.item_id
+                   JOIN projects fp ON fp.id = s.from_project_id
+                   JOIN projects tp ON tp.id = s.to_project_id
+                   WHERE s.item_id = ? AND s.to_project_id = ?""",
+                (item_id, target["id"]),
+            ).fetchone()
+            if not row:
+                raise ValueError("that item is not shared into the target project")
+            con.execute("DELETE FROM shares WHERE id = ?", (row["id"],))
+            con.commit()
+            return {
+                "item_id": item_id,
+                "item_title": row["title"],
+                "from_project": row["from_project"],
+                "to_project": row["to_project"],
+                "revoked": True,
             }
         finally:
             con.close()

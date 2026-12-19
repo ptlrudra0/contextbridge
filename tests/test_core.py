@@ -117,6 +117,22 @@ class TestSharing(StoreTestCase):
         self.assertEqual(len(shares), 1)
         self.assertEqual(shares[0]["note"], "second")
 
+    def test_unshare_revokes_visibility_but_keeps_source_item(self) -> None:
+        self.seed()
+        self.store.share_item(self.apollo_item["id"], "Orion")
+        result = self.store.unshare_item(self.apollo_item["id"], "Orion")
+        self.assertTrue(result["revoked"])
+        orion_hits = self.store.search("Orion", "database connections pool")
+        self.assertNotIn(self.apollo_item["id"], [hit["id"] for hit in orion_hits])
+        apollo_hits = self.store.search("Apollo", "database connections pool")
+        self.assertIn(self.apollo_item["id"], [hit["id"] for hit in apollo_hits])
+        self.assertEqual(self.store.list_shares(), [])
+
+    def test_unshare_missing_share_is_rejected(self) -> None:
+        self.seed()
+        with self.assertRaises(ValueError):
+            self.store.unshare_item(self.apollo_item["id"], "Orion")
+
 
 class TestIndexing(StoreTestCase):
     def test_reindex_when_model_changes(self) -> None:
@@ -134,6 +150,35 @@ class TestIndexing(StoreTestCase):
         con.close()
         self.assertTrue(all(dim == 256 for dim, _ in rows))
         self.assertTrue(all(abs(norm - 1.0) < 1e-6 for _, norm in rows))
+
+
+
+class TestAutomaticCaptureDeduplication(unittest.TestCase):
+    def test_identical_activity_is_saved_once(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Store(Path(tmp) / "capture.db", embedder=HashEmbedder())
+            project = store.create_project("Capture test")
+            first = store.save_activity(project["id"], "Page: Example", "Useful page text", "web-auto:example.com", "automatic")
+            second = store.save_activity(project["id"], "Page: Example", "Useful page text", "web-auto:example.com", "automatic")
+            self.assertFalse(first["duplicate"])
+            self.assertTrue(second["duplicate"])
+            self.assertEqual(len(store.project_items(project["id"])), 1)
+
+    def test_different_text_is_not_deduplicated(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Store(Path(tmp) / "capture.db", embedder=HashEmbedder())
+            project = store.create_project("Capture test")
+            first = store.save_activity(project["id"], "Page: One", "First body", "web-auto:example.com", "automatic")
+            second = store.save_activity(project["id"], "Page: Two", "Second body", "web-auto:example.com", "automatic")
+            self.assertFalse(first["duplicate"])
+            self.assertFalse(second["duplicate"])
+            self.assertEqual(len(store.project_items(project["id"])), 2)
 
 
 if __name__ == "__main__":

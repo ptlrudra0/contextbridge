@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "ContextBridge Capture",
+  "version": "2.5.0",
+  "description": "Project-aware automatic capture for supported browser pages and AI conversations.",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "scripting",
+    "tabs"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:8765/*",
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": []
+}

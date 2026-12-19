@@ -14,7 +14,8 @@ try:  # mcp 2.x
 except ImportError:  # mcp 1.x
     from mcp.server.fastmcp import FastMCP as _Server
 
-from .store import Store
+from . import __version__
+from .cloud import make_store
 
 _INSTRUCTIONS = """ContextBridge is a project-aware memory layer.
 
@@ -27,8 +28,11 @@ only when the user asks for an item to be visible in another project."""
 
 
 def build_server(db_path: str | None = None) -> _Server:
-    store = Store(db_path or os.environ.get("CONTEXTBRIDGE_DB"))
-    mcp = _Server("ContextBridge", instructions=_INSTRUCTIONS)
+    store = make_store(db_path or os.environ.get("CONTEXTBRIDGE_DB"))
+    try:  # mcp 2.x advertises a version in serverInfo; 1.x has no such field
+        mcp = _Server("ContextBridge", instructions=_INSTRUCTIONS, version=__version__)
+    except TypeError:
+        mcp = _Server("ContextBridge", instructions=_INSTRUCTIONS)
 
     @mcp.tool()
     def list_projects() -> list[dict]:
@@ -76,6 +80,11 @@ def build_server(db_path: str | None = None) -> _Server:
     def share_context(item_id: str, to_project: str, note: str = "") -> dict:
         """Explicitly share one item into another project. Only do this when the user asks."""
         return store.share_item(item_id, to_project, note)
+
+    @mcp.tool()
+    def unshare_context(item_id: str, to_project: str) -> dict:
+        """Revoke an explicit share. The original item remains in its source project."""
+        return store.unshare_item(item_id, to_project)
 
     @mcp.tool()
     def list_shares(project: str = "") -> list[dict]:

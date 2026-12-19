@@ -58,6 +58,13 @@ CREATE TABLE IF NOT EXISTS searches (
 
 CREATE INDEX IF NOT EXISTS idx_items_project ON items(project_id);
 CREATE INDEX IF NOT EXISTS idx_shares_to ON shares(to_project_id);
+
+CREATE TABLE IF NOT EXISTS capture_dedupe (
+    fingerprint TEXT PRIMARY KEY,
+    item_id TEXT NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+    captured_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_capture_dedupe_time ON capture_dedupe(captured_at);
 """
 
 

@@ -1,0 +1,18 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+body{font:14px Segoe UI,sans-serif;background:#101114;color:#eee;width:340px;padding:16px}
+input,textarea,select,button{box-sizing:border-box;width:100%;margin:7px 0;padding:10px;border:1px solid #393b40;border-radius:8px;background:#1b1d22;color:#eee}
+button{background:#e87535;color:#161616;font-weight:700;border:0;cursor:pointer}
+small{color:#aaa;line-height:1.45}.toggle{display:flex;gap:8px;align-items:flex-start;margin:12px 0}.toggle input{width:auto;margin-top:3px}.section{border-top:1px solid #333;padding-top:10px;margin-top:10px}
+</style></head><body>
+<h2>ContextBridge</h2>
+<small>Choose a project. Automatic capture saves readable page or conversation text from supported browser tabs. It never reads passwords, form entries, keystrokes or clipboard contents.</small>
+<p id="master" hidden><small><b>Browser capture is off.</b> Switch the browser layer on in the ContextBridge dashboard, then reload this popup.</small></p>
+<select id="project"><option value="">Loading projects…</option></select>
+<div class="section">
+<label class="toggle"><input type="checkbox" id="auto" checked><span><b>Capture page visits</b><br><small>Save page title and URL metadata.</small></span></label>
+<label class="toggle"><input type="checkbox" id="autoContent"><span><b>Capture page content</b><br><small>Save readable article/main text on ordinary websites.</small></span></label>
+<label class="toggle"><input type="checkbox" id="autoConversations"><span><b>Capture AI conversations</b><br><small>Automatically save visible conversation text on ChatGPT, Claude, Gemini and Perplexity.</small></span></label>
+</div>
+<div class="section"><input id="title" placeholder="Page title"><textarea id="body" rows="5" placeholder="Selected text or notes (manual save)"></textarea><button id="save">Save selected text / notes</button><p id="status"></p></div>
+<script src="popup.js"></script></body></html>

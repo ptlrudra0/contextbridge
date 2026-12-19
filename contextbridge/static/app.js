@@ -97,6 +97,52 @@ function renderProjects() {
   });
 }
 
+async function renderLayersPanel() {
+  const host = document.getElementById("layers-panel");
+  if (!host) return;
+  let data;
+  try {
+    data = await api("/api/layers");
+  } catch (err) {
+    host.innerHTML = `<p class="footnote">Capture layers unavailable: ${esc(err.message)}</p>`;
+    return;
+  }
+  const names = Object.keys(data.specs);
+  const rows = names
+    .map((name) => {
+      const spec = data.specs[name];
+      const on = data.layers[name];
+      return `<tr>
+        <td><strong>${esc(spec.label)}</strong></td>
+        <td>${esc(spec.what)}<br><span class="footnote">${esc(spec.never)}</span></td>
+        <td><label class="toggle"><input type="checkbox" data-layer="${esc(name)}" ${on ? "checked" : ""}> ${on ? "on" : "off"}</label></td>
+      </tr>`;
+    })
+    .join("");
+  const active = data.active_project ? esc(data.active_project.name) : "not set yet";
+  host.innerHTML = `
+    <table>
+      <thead><tr><th>Layer</th><th>What it saves</th><th>State</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <p class="footnote">Captures save into <strong>${active}</strong>. Change it here or with <code>contextbridge use-project "Name"</code>.</p>`;
+  host.querySelectorAll("input[data-layer]").forEach((box) => {
+    box.addEventListener("change", async () => {
+      try {
+        await api("/api/layers", {
+          method: "POST",
+          body: JSON.stringify({ name: box.dataset.layer, enabled: box.checked }),
+        });
+        toast(`${box.dataset.layer} ${box.checked ? "on" : "off"}`);
+        renderLayersPanel();
+      } catch (err) {
+        toast(err.message, true);
+        box.checked = !box.checked;
+      }
+    });
+  });
+}
+
 function renderCapture(preselect = "") {
   setNav("capture");
   const selected = preselect || (state.projects[0] && state.projects[0].id) || "";
@@ -123,11 +169,18 @@ function renderCapture(preselect = "") {
         <button type="submit">Save to project</button>
         <span class="footnote">Embedded locally, stored in SQLite.</span>
       </div>
-    </form>`;
+    </form>
+    <section class="layers">
+      <h2>What is captured</h2>
+      <p class="lede">Four layers, each switched on its own. The timeline is the only one on out of the box.</p>
+      <div id="layers-panel"><p class="footnote">Loading layers…</p></div>
+    </section>
+`;
   if (!state.projects.length) {
     view.querySelector("button").disabled = true;
     toast("Create a project first", true);
   }
+  renderLayersPanel();
 
   document.getElementById("capture-form").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -281,6 +334,7 @@ function renderShared() {
         <td class="route">${esc(s.from_project)}<span class="arrow">→</span>${esc(s.to_project)}</td>
         <td>${esc(s.note || "")}</td>
         <td>${esc(s.created_at.slice(0, 10))}</td>
+        <td><button class="ghost small" data-item="${esc(s.item_id)}" data-target="${esc(s.to_project)}">Revoke</button></td>
       </tr>`
         )
         .join("")
@@ -289,9 +343,20 @@ function renderShared() {
     <h1>Shared</h1>
     <p class="lede">Every crossing between projects, in one place. Sharing is explicit and one item at a time.</p>
     <table>
-      <thead><tr><th>Item</th><th>Route</th><th>Note</th><th>When</th></tr></thead>
+      <thead><tr><th>Item</th><th>Route</th><th>Note</th><th>When</th><th></th></tr></thead>
       <tbody>${rows}</tbody>
     </table>`;
+  view.querySelector("tbody").addEventListener("click", async (event) => {
+    const button = event.target.closest("button[data-item]");
+    if (!button) return;
+    if (!confirm(`Revoke this share into ${button.dataset.target}?`)) return;
+    try {
+      await api(`/api/shares/${encodeURIComponent(button.dataset.item)}/revoke?to_project=${encodeURIComponent(button.dataset.target)}`, { method: "DELETE" });
+      await refresh();
+      renderShared();
+      toast("Share revoked. The original item is still safe in its source project.");
+    } catch (err) { toast(err.message, true); }
+  });
 }
 
 /* ------------------------------------------------------------------- router */

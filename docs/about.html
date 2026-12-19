@@ -54,11 +54,35 @@
   60 MB download and in-browser inference, which is the wrong trade for a link a judge opens once. The Python
   build ships the real model behind the same interface, and the README says which is which.</p>
 
+  <h2>What is captured, exactly</h2>
+  <p>On the Windows build there are four capture layers. Each has its own switch in the dashboard and the CLI,
+  and three of the four are off until you turn them on.</p>
+  <table>
+    <thead><tr><th>Layer</th><th>Default</th><th>Saves</th><th>Never</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Timeline</strong></td><td>on</td>
+        <td>App name, window title, time, when you switch apps</td>
+        <td>No window contents, keystrokes or screenshots</td></tr>
+      <tr><td><strong>Clipboard</strong></td><td>off</td>
+        <td>Text you copy, with the app it came from, only when the clipboard changes</td>
+        <td>Nothing from a password manager, nothing that looks like a key or password</td></tr>
+      <tr><td><strong>Hotkey</strong> Ctrl+Alt+C</td><td>on</td>
+        <td>The selection in the app you are in</td>
+        <td>Nothing is read until you press it; no clipboard polling, no keylogging</td></tr>
+      <tr><td><strong>Browser extension</strong></td><td>off</td>
+        <td>Page text or a visible AI conversation, from the extension</td>
+        <td>Sign-in, payment and password pages are skipped; form values are never read</td></tr>
+    </tbody>
+  </table>
+  <p>Every capture goes into one project on your machine. The assistant sees it over MCP, inside that project
+  only. Nothing is uploaded unless you configure the optional Supabase mirror yourself.</p>
+
   <h2>What is deliberately not built</h2>
   <ul>
     <li>Accounts, auth or multi-user sync - one person, one machine, one database.</li>
-    <li>Cloud storage or AWS services - the demo must not depend on venue wifi or a bill.</li>
-    <li>Browser and phone capture beyond this page, deduplication, summarisation, reranking.</li>
+    <li>No multi-device sync, no conflict resolution. The optional Supabase mirror is a one-owner backup, not a
+    sync engine, and it is off unless you set it up.</li>
+    <li>No phone capture, no summarisation, no reranking, no image or file embeddings.</li>
     <li>A vector index - brute force over one project's items is microseconds at this size.</li>
   </ul>
 

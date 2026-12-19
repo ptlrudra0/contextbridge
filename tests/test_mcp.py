@@ -27,6 +27,7 @@ TOOL_NAMES = {
     "get_context_pack",
     "share_context",
     "list_shares",
+    "unshare_context",
 }
 
 

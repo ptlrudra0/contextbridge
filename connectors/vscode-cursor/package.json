@@ -1,0 +1,26 @@
+{
+  "name": "contextbridge-connector",
+  "displayName": "ContextBridge Connector",
+  "description": "Capture selected code, files and notes into a ContextBridge project.",
+  "version": "0.1.0",
+  "publisher": "contextbridge-local",
+  "engines": {"vscode": "^1.85.0"},
+  "categories": ["Other"],
+  "activationEvents": ["onStartupFinished"],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {"command":"contextbridge.captureSelection","title":"ContextBridge: Capture Selected Code"},
+      {"command":"contextbridge.captureFile","title":"ContextBridge: Capture Current File"},
+      {"command":"contextbridge.captureNote","title":"ContextBridge: Save a Context Note"},
+      {"command":"contextbridge.setProject","title":"ContextBridge: Select Project"}
+    ],
+    "configuration": {"title":"ContextBridge", "properties": {
+      "contextbridge.apiUrl":{"type":"string","default":"http://127.0.0.1:8765/api/activity","description":"Local ContextBridge activity endpoint"},
+      "contextbridge.projectId":{"type":"string","default":"","description":"Target ContextBridge project ID"},
+      "contextbridge.maxFileChars":{"type":"number","default":16000,"minimum":1000,"maximum":50000}
+    }}
+  },
+  "scripts": {"compile":"tsc -p ./","watch":"tsc -watch -p ./"},
+  "devDependencies": {"@types/node":"^20.11.0","@types/vscode":"^1.85.0","typescript":"^5.3.3"}
+}

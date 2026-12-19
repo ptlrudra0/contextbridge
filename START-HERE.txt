@@ -1,0 +1,37 @@
+ContextBridge - start here
+==========================
+
+What this is: a project-aware memory layer for AI clients, exposed over MCP, with a
+Windows capture companion. Memory is kept per project, an assistant searches inside
+one project, and an item crosses into another project only when the user shares it.
+
+Live app, nothing to install: https://ptlrudra0.github.io/contextbridge/
+
+On your machine, from this folder:
+
+    python -m pip install -e .
+    contextbridge new-project "Apollo"
+    contextbridge use-project "Apollo"
+    contextbridge save --project Apollo --title "Chose SQLite" --kind decision --body "Offline at the venue."
+    contextbridge serve            # dashboard on http://127.0.0.1:8765
+    python -m contextbridge.server # MCP server, speaks stdio
+
+Point Claude Desktop or Cursor at the MCP server with the block in
+demo/claude_desktop_config.json.
+
+Windows capture companion (timeline, clipboard, hotkey):
+
+    contextbridge capture-status   # what would run on this machine
+    python -m contextbridge.capture
+    contextbridge capture-install  # start it at login
+    docs/CAPTURE.md                # ten-step check on a real PC
+
+Verified run through the official MCP client: demo/transcript.txt
+Architecture and engineering decisions: README.md
+Demo script and judge Q&A: docs/DEMO.md
+One-page brief: docs/BRIEF.md
+
+Runs locally with no accounts and no API keys. An optional Supabase mirror exists for
+one owner and is off unless you configure it in .env.
+
+MIT licensed.

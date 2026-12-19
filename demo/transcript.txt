@@ -1,0 +1,61 @@
+ContextBridge demo - MCP client transcript
+client: official MCP Python SDK | transport: stdio | db: /tmp/cb-final.db
+
+server: ContextBridge v2.6.0
+protocol: 2025-11-25
+
+tools exposed (8):
+  - list_projects: List every project with how many items it holds and its share counts.
+  - create_project: Create a project. Memory is partitioned per project, so create one per piece of work.
+  - save_context: Save one context item into a project.
+  - search_context: Semantic search inside one project. Never returns another project's items unless shared in.
+  - get_context_pack: Return a markdown context pack for a session: the project's most relevant items.
+  - share_context: Explicitly share one item into another project. Only do this when the user asks.
+  - unshare_context: Revoke an explicit share. The original item remains in its source project.
+  - list_shares: List explicit shares, optionally filtered to one project.
+
+== 1. two projects, separate memories ==
+create_project(Apollo) -> prj_184e48418c52
+create_project(Orion) -> prj_c7a4ba907c04
+save_context(Apollo, 'Postgres pool capped at 20 connections per pod') -> itm_ed3d428cfbf3
+save_context(Apollo, 'Access tokens expire after 15 minutes') -> itm_18e41ab90538
+save_context(Orion, 'Client state in Zustand, not Redux') -> itm_f4b59f1dc056
+
+== 2. search inside Apollo ==
+search_context("Apollo", 'how many database connections can we open')
+  0.481  Postgres pool capped at 20 connections per pod  [decision]
+  0.144  Access tokens expire after 15 minutes  [constraint]
+
+== 3. the same question in Orion stays empty (isolation) ==
+  0 results - Apollo's pool decision is not visible from Orion
+
+== 4. Orion's own memory still works ==
+  0.184  Client state in Zustand, not Redux  [decision]
+
+== 5. explicit share: the pool decision -> Orion ==
+share_context(itm_ed3d428cfbf3, Orion) -> Apollo to Orion
+
+== 6. same query in Orion now returns the shared item, marked ==
+  0.481  Postgres pool capped at 20 connections per pod  [decision]  [shared from Apollo]
+
+== 7. Apollo still does not see Orion's item ==
+  0.065  Postgres pool capped at 20 connections per pod  [decision]
+
+== 8. context pack for a fresh session ==
+  # Context pack: Orion
+  
+  Web client for the same product
+  
+  _Focused on: storage limits_
+  
+  2 item(s), generated 2026-12-19T10:40:16+00:00
+  
+  ## Postgres pool capped at 20 connections per pod
+  _decision · 2026-12-19 (shared from Apollo)_
+  
+  Each API pod opens at most 20 connections: the RDS db.t4g.small instance allows 100 and we run four pods, so 80 leaves headroom for migrations and admin sessions.
+  
+  ## Client state in Zustand, not Redux
+  _decision · 2026-12-19_
+  
+  The team is two people and the bundle budget is tight; Zustand covers the three stores we need without the Redux boilerplate.
