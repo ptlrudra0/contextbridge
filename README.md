@@ -89,6 +89,33 @@ No model and no network? Force the zero-dependency lexical fallback:
 CONTEXTBRIDGE_EMBEDDER=hash contextbridge search --project Apollo "connections"
 ```
 
+### Carry memory between machines (optional, S3)
+
+Off by default. With a bucket configured, `push` uploads a snapshot of the
+memory file and `pull` merges it on another machine; without a bucket nothing
+changes and no AWS code runs.
+
+```bash
+export CONTEXTBRIDGE_S3_BUCKET=my-contextbridge-bucket   # sync is off when unset
+contextbridge sync push      # publish this machine's memory
+contextbridge sync pull      # merge the remote memory into this one
+contextbridge sync status    # is it configured, and what is in the bucket
+```
+
+Projects, items and shares travel. The search log and the vectors stay local,
+because vectors are recomputed where they are read. Merge rules: projects match
+by name, the later `updated_at` wins per item, a pull never deletes a local row.
+
+Credentials come from the usual AWS chain (`AWS_ACCESS_KEY_ID` /
+`AWS_SECRET_ACCESS_KEY`, `~/.aws/credentials`, or an instance role); they are
+never stored or printed by this code.
+
+Status, stated plainly: the sync code and its tests are real, and the round trip
+is proven end to end against a local S3-compatible endpoint (`docs/S3-SYNC.md`,
+`demo/s3-transcript.txt`). It has **not** been run against a real AWS bucket yet,
+because there is no AWS account behind this build. `docs/S3-SYNC.md` has the
+bucket, IAM policy, budget-alarm and access-key steps for when there is one.
+
 ## Connect an MCP client
 
 The server speaks MCP over stdio. Any client that supports stdio servers can use it.
@@ -167,8 +194,11 @@ project, and every result says where it came from.
 
 ## What is deliberately not built
 
-- No accounts, auth or multi-user sync. One person, one machine, one file.
-- No cloud storage. An S3 backup of the SQLite file is a described stretch, not shipped.
+- No accounts, auth or multi-user access control. One person, a handful of their own machines.
+- No S3 sync against AWS yet. The sync code ships behind a config flag and is proven against a local
+  S3-compatible endpoint; a real bucket needs an AWS account, an IAM user and an access key, none of
+  which exist here. See `docs/S3-SYNC.md`.
+- No object-level merge. A pull is whole-database, last-write-wins per item.
 - No capture from the browser or a phone. Capture is the dashboard, the CLI or the AI client.
 - No deduplication, summarisation, decay or reranking. Items are kept as written.
 - No embeddings for images or files. Text only.
@@ -176,10 +206,10 @@ project, and every result says where it came from.
 ## Layout
 
 ```
-contextbridge/       package: db, embeddings, store, server (MCP), cli, dashboard, static/
-tests/               14 tests: isolation, sharing, packs, indexing, MCP end to end
-demo/                MCP client transcript run, seed data, screenshots, client configs
-docs/                demo script, one-page brief
+contextbridge/       package: db, embeddings, store, server (MCP), cli, dashboard, s3sync, static/
+tests/               18 tests: isolation, sharing, packs, indexing, MCP end to end, S3 sync round trip
+demo/                MCP client transcript run, S3 stub and sync transcript, seed data, screenshots, client configs
+docs/                demo script, one-page brief, S3 sync guide
 ```
 
 ## Tests

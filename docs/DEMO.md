@@ -1,6 +1,6 @@
 # Live demo script
 
-Four minutes. Two projects, one shared item, one honest sentence about what is not built.
+Five minutes. Two projects, one shared item, one optional S3 hop, one honest sentence about what is not built.
 
 ## Before you start
 
@@ -55,7 +55,19 @@ is enforced in the SQL query that builds the candidate set, not by filtering aft
 "settings screen shows the limit", Share. Shared screen shows the crossing. Repeat the Orion question
 in the client: the item now appears, marked `shared from Apollo`.
 
-**6. Close (30 s).** "Everything you just saw ran locally: SQLite, a 60 MB embedding model, cosine
+**6. Sync between machines, optional (60 s).** Only if asked about AWS, and only from a terminal:
+
+```bash
+contextbridge --db demo.db sync push
+contextbridge --db second.db sync pull
+contextbridge --db second.db search --project Apollo "how many database connections"
+```
+
+"The memory file is the truth; S3 is a courier. This push and pull ran against a
+local S3-compatible endpoint, which is how it is proven today - the same boto3 client
+code reaches a real bucket once there is an account. `docs/S3-SYNC.md` has that step."
+
+**7. Close (30 s).** "Everything you just saw ran locally: SQLite, a 60 MB embedding model, cosine
 similarity in process. No cloud account, no API key, no network. The repo has the transcript of this
 same run as a test you can re-run."
 
@@ -75,6 +87,11 @@ It prints the seven tool calls and the results, including the empty isolation qu
 **"Why not just use DynamoDB / RDS?"** Because the requirement is offline and free, and the data is one
 person's notes. A managed database adds a network hop, a bill and a credential for no gain at this size.
 The store is behind a small interface, so moving it later is a rewrite of one module.
+
+**"Does it use AWS at all?"** The optional sync layer does: one S3 object holding a snapshot of the
+memory file, pulled on the other machine. Say what is true: the sync code is written and proven against
+an S3-compatible endpoint, and has not been run against a real bucket yet because there is no AWS
+account behind it. Everything in the main demo runs with no cloud at all.
 
 **"Why not a hosted embedding API?"** Same reason: no keys, no cost, no third party reading project
 notes, and the demo cannot fail because of venue wifi. Model2Vec is a distilled static model, so

@@ -89,6 +89,34 @@ def cmd_mcp(store: Store, args) -> None:
     build_server(str(store.path)).run("stdio")
 
 
+def cmd_sync(store: Store, args) -> None:
+    """Push, pull or inspect the optional S3 copy of this memory store."""
+    from . import s3sync
+
+    cfg = s3sync.SyncConfig.from_env(bucket=args.bucket, prefix=args.prefix)
+    if args.action == "status":
+        _print(s3sync.status(cfg))
+        return
+    if cfg is None:
+        print(
+            "S3 sync is not configured.\n"
+            "Set CONTEXTBRIDGE_S3_BUCKET (and optionally CONTEXTBRIDGE_S3_PREFIX,\n"
+            "CONTEXTBRIDGE_S3_REGION), then supply credentials the usual AWS way:\n"
+            "AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY, or ~/.aws/credentials.\n"
+            "Local-only mode needs none of this and keeps working as before."
+        )
+        raise SystemExit(2)
+    if args.action == "push":
+        out = s3sync.push(store.path, cfg)
+    elif args.action == "pull":
+        out = s3sync.pull(store.path, cfg)
+        Store(store.path)  # re-embed anything the merge brought in
+    else:
+        out = s3sync.sync(store.path, cfg)
+        Store(store.path)
+    _print(out)
+
+
 def cmd_serve(store: Store, args) -> None:
     from .dashboard import serve
 
@@ -147,6 +175,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("inspect", help="show what is stored where")
     sp.set_defaults(func=cmd_inspect)
+
+    sp = sub.add_parser("sync", help="push/pull this memory store through S3")
+    sp.add_argument("action", choices=["push", "pull", "sync", "status"])
+    sp.add_argument("--bucket", default=None, help="override CONTEXTBRIDGE_S3_BUCKET")
+    sp.add_argument("--prefix", default=None, help="override CONTEXTBRIDGE_S3_PREFIX")
+    sp.set_defaults(func=cmd_sync)
 
     sp = sub.add_parser("serve", help="run the local dashboard")
     sp.add_argument("--host", default="127.0.0.1")
