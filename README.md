@@ -59,6 +59,20 @@ the same four screens. It exists so a judge can open a link and use the thing wi
 MCP server is the headline claim and the part with the real embedding model; `demo/transcript.txt` is its
 verified run.
 
+## Demo video
+
+A 68-second recording of the browser build being used for real: a project is
+created, two items are saved into it, a second project is created, a search
+there finds nothing, and the same search inside the first project finds the
+item. Nothing is staged.
+
+- [demo/video/contextbridge-demo.mp4](demo/video/contextbridge-demo.mp4) - with voiceover
+- [demo/video/contextbridge-demo-silent.mp4](demo/video/contextbridge-demo-silent.mp4) - the same cut, no audio
+- [demo/video/narration.md](demo/video/narration.md) - the script, and the time each line starts
+
+The browser build scores with TF-IDF in the page. The MCP server and its
+embedding model are not part of this recording.
+
 ## Quickstart
 
 Python 3.10 or newer.
