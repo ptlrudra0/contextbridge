@@ -1,16 +1,21 @@
-"""Local embedding backends.
+"""Embedding backends.
 
-Three backends, chosen at runtime:
+Four backends, chosen at runtime:
 
 * ``model2vec`` - a static distilled model (default ``minishlab/potion-base-32M``).
   Real semantic vectors, ~60 MB, CPU only, no API key.
 * ``sentence-transformers`` - ``all-MiniLM-L6-v2`` if the user already has it.
+* ``bedrock`` - Amazon Bedrock (Titan Text Embeddings v2 by default, or Cohere
+  Embed). Optional: needs ``boto3`` and AWS credentials/model access; may incur
+  per-token charges. Model and region come from ``CONTEXTBRIDGE_BEDROCK_MODEL``
+  and ``CONTEXTBRIDGE_BEDROCK_REGION`` (then ``AWS_REGION``/``us-east-1``).
 * ``hash`` - a zero-dependency hashed bag-of-words fallback. Lexical, not
   semantic; it exists so the tool still runs on a machine with no model
   installed and no network.
 
 Selection order can be forced with ``CONTEXTBRIDGE_EMBEDDER`` =
-``auto`` (default) | ``model2vec`` | ``sentence-transformers`` | ``hash``.
+``auto`` (default) | ``model2vec`` | ``sentence-transformers`` | ``hash`` |
+``bedrock``. ``bedrock`` falls back to ``hash`` if boto3/credentials fail.
 """
 
 from __future__ import annotations
@@ -95,6 +100,97 @@ class SentenceTransformerEmbedder:
         return [[float(x) for x in row] for row in out]
 
 
+class BedrockEmbedder:
+    """Amazon Bedrock embeddings backend (optional; needs boto3 + AWS credentials).
+
+    Supports Amazon Titan Text Embeddings v1/v2 and Cohere Embed English/Multilingual.
+    Selected with ``CONTEXTBRIDGE_EMBEDDER=bedrock``. Model id can be overridden with
+    ``CONTEXTBRIDGE_BEDROCK_MODEL`` and the region with ``CONTEXTBRIDGE_BEDROCK_REGION``
+    (falls back to ``AWS_REGION``/``AWS_DEFAULT_REGION`` then ``us-east-1``).
+
+    No credentials are stored by ContextBridge; boto3 uses the standard AWS chain.
+    """
+
+    def __init__(
+        self,
+        model_id: str | None = None,
+        region: str | None = None,
+        client=None,
+    ) -> None:
+        self.model_id = (
+            model_id
+            or os.environ.get("CONTEXTBRIDGE_BEDROCK_MODEL")
+            or "amazon.titan-embed-text-v2:0"
+        ).strip() or "amazon.titan-embed-text-v2:0"
+        self.region = (
+            region
+            or os.environ.get("CONTEXTBRIDGE_BEDROCK_REGION")
+            or os.environ.get("AWS_REGION")
+            or os.environ.get("AWS_DEFAULT_REGION")
+            or "us-east-1"
+        )
+        if client is None:
+            import boto3  # imported lazily; optional dependency
+
+            client = boto3.client("bedrock-runtime", region_name=self.region)
+        self._client = client
+        self.name = f"bedrock:{self.model_id}"
+        self.dim = 0
+        probe = self._encode(["probe"])
+        self.dim = len(probe[0])
+
+    def _invoke(self, body: dict) -> dict:
+        import json
+
+        response = self._client.invoke_model(
+            modelId=self.model_id,
+            contentType="application/json",
+            accept="application/json",
+            body=json.dumps(body).encode("utf-8"),
+        )
+        raw = response.get("body")
+        if hasattr(raw, "read"):
+            raw = raw.read()
+        if isinstance(raw, (bytes, bytearray)):
+            raw = raw.decode("utf-8")
+        if isinstance(raw, str):
+            return json.loads(raw)
+        return dict(raw or {})
+
+    def _encode_one(self, text: str) -> list[float]:
+        text = (text or "")[:8000]
+        lowered = self.model_id.lower()
+        if "cohere" in lowered:
+            data = self._invoke({
+                "texts": [text],
+                "input_type": "search_document",
+                "truncate": "END",
+            })
+            rows = data.get("embeddings") or []
+            vec = rows[0] if rows else []
+        else:
+            body: dict = {"inputText": text}
+            if "titan-embed-text-v2" in lowered:
+                dims = os.environ.get("CONTEXTBRIDGE_BEDROCK_DIM")
+                if dims:
+                    try:
+                        body["dimensions"] = int(dims)
+                    except ValueError:
+                        pass
+                body["normalize"] = True
+            data = self._invoke(body)
+            vec = data.get("embedding") or []
+        if not vec:
+            raise RuntimeError(f"Bedrock model {self.model_id} returned no embedding")
+        return [float(x) for x in vec]
+
+    def _encode(self, texts: list[str]) -> list[list[float]]:
+        return [self._encode_one(t) for t in texts]
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        return self._encode(list(texts))
+
+
 def load_embedder(prefer: str | None = None):
     """Return the best available embedder, or the hash fallback."""
     prefer = (prefer or os.environ.get("CONTEXTBRIDGE_EMBEDDER", "auto")).lower()
@@ -102,6 +198,7 @@ def load_embedder(prefer: str | None = None):
         "auto": ["model2vec", "sentence-transformers", "hash"],
         "model2vec": ["model2vec", "hash"],
         "sentence-transformers": ["sentence-transformers", "hash"],
+        "bedrock": ["bedrock", "hash"],
         "hash": ["hash"],
     }.get(prefer, ["model2vec", "sentence-transformers", "hash"])
 
@@ -112,6 +209,8 @@ def load_embedder(prefer: str | None = None):
                 return Model2VecEmbedder()
             if kind == "sentence-transformers":
                 return SentenceTransformerEmbedder()
+            if kind == "bedrock":
+                return BedrockEmbedder()
             return HashEmbedder()
         except Exception as exc:  # missing package, no network, bad model
             last_error = exc

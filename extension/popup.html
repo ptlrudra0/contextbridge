@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ContextBridge</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<header class="head">
+  <div class="brand"><span class="mark" aria-hidden="true"></span>ContextBridge</div>
+  <span id="conn" class="pill">checking…</span>
+</header>
+
+<div class="topline">
+  <div>
+    <div id="mode" class="mode">Auto-capture on</div>
+    <div id="mode-detail" class="sub"></div>
+  </div>
+  <button id="toggle-pause" class="ghost small" type="button">Pause</button>
+</div>
+
+<div id="queue-banner" class="banner warn" hidden></div>
+
+<div class="project-row">
+  <label for="project">Manual saves go to</label>
+  <select id="project"><option value="">Auto-detect project</option></select>
+</div>
+
+<section class="card">
+  <div class="page-title" id="page-title">Reading page…</div>
+  <div class="page-host" id="page-host"></div>
+  <div class="page-actions">
+    <button id="btn-capture" type="button" disabled>Capture page</button>
+    <button id="btn-transcript" class="ghost" type="button" hidden>With transcript</button>
+    <button id="btn-selection" class="ghost" type="button" disabled>Save selection</button>
+  </div>
+  <div class="hint" id="selection-hint">Select text on the page to save a quote.</div>
+</section>
+
+<section class="card">
+  <div class="row-label">Save a note <span class="opt">explicit, always allowed while paused</span></div>
+  <div class="note-meta">
+    <select id="note-kind" aria-label="Note kind">
+      <option value="auto">Auto kind</option>
+      <option value="note">Note</option>
+      <option value="decision">Decision</option>
+      <option value="constraint">Constraint</option>
+      <option value="requirement">Requirement</option>
+      <option value="finding">Finding</option>
+      <option value="question">Question</option>
+      <option value="implementation">Implementation</option>
+      <option value="idea">Idea</option>
+    </select>
+    <input id="note-title" type="text" placeholder="Title (optional)" autocomplete="off">
+  </div>
+  <textarea id="note-body" rows="3" placeholder="What should ContextBridge remember?"></textarea>
+  <div class="page-actions">
+    <button id="btn-note" type="button">Save note</button>
+    <button id="btn-clear-note" class="ghost" type="button">Clear</button>
+  </div>
+</section>
+
+<div id="result" class="result" hidden></div>
+<div id="last" class="last" hidden></div>
+
+<footer class="foot">
+  <button id="open-dashboard" class="ghost small" type="button">Open dashboard</button>
+  <button id="retry-queue" class="ghost small" type="button" hidden>Retry queued</button>
+  <button id="open-options" class="ghost small" type="button">Settings</button>
+</footer>
+
+<script src="popup.js"></script>
+</body>
+</html>

@@ -29,6 +29,19 @@ def free_port() -> int:
         return s.getsockname()[1]
 
 
+def launch_browser(p):
+    """Use Playwright's bundled Chromium, or an installed Edge/Chrome as fallback."""
+    try:
+        return p.chromium.launch()
+    except Exception:
+        for channel in ("msedge", "chrome"):
+            try:
+                return p.chromium.launch(channel=channel)
+            except Exception:
+                continue
+        raise
+
+
 def main() -> int:
     tmp = tempfile.TemporaryDirectory()
     db = Path(tmp.name) / "ui.db"
@@ -40,7 +53,7 @@ def main() -> int:
 
     errors: list[str] = []
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = launch_browser(p)
         page = browser.new_page(viewport={"width": 1280, "height": 900})
         page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
         page.on("pageerror", lambda e: errors.append(str(e)))

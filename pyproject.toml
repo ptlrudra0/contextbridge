@@ -4,20 +4,28 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "contextbridge"
-version = "0.1.0"
-description = "Project-aware memory for AI clients, exposed over MCP"
+version = "1.0.0"
+description = "Project-aware long-term memory for AI assistants: capture, curate, isolate, search over MCP"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Rudra Patel" }]
+keywords = ["mcp", "ai-memory", "context", "sqlite", "chrome-extension", "aws"]
 dependencies = [
   "mcp>=1.2",
   "model2vec>=0.3",
 ]
 
+[project.urls]
+Homepage = "https://ptlrudra0.github.io/contextbridge/"
+Repository = "https://github.com/ptlrudra0/contextbridge"
+Issues = "https://github.com/ptlrudra0/contextbridge/issues"
+
 [project.optional-dependencies]
 # Optional: heavier semantic backend if it is already installed.
 sentence-transformers = ["sentence-transformers>=3"]
+# Optional: S3 snapshot sync, Bedrock embeddings and deploy/aws/deploy.py.
+aws = ["boto3>=1.28"]
 
 [project.scripts]
 contextbridge = "contextbridge.cli:main"

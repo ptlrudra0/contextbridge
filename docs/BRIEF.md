@@ -1,67 +1,107 @@
 # ContextBridge - one-page brief
 
-**One line:** a project-aware memory layer that AI clients reach over MCP. Each project keeps its own
-memory; the assistant searches inside one project and only sees another project's item when the user
-explicitly shares it.
+**One line:** a project-aware memory layer that captures the context you already generate, curates
+it into project memory with honest statuses and provenance, and lets AI clients reach it over MCP —
+with strict per-project isolation and explicit, reversible sharing.
 
-**Track:** 1, Generative AI and Agentic AI.
+**Track:** 1, Generative AI and Agentic AI. Built for the AWS SBG CHARUSAT Cloud Project Showcase,
+29 December 2026.
 
 ## What is built and works
 
-- **MCP server, 7 tools** over stdio: list and create projects, save a context item, semantic search
-  scoped to a project, context pack for a session, explicit share, list shares. Works in Claude Desktop,
-  Cursor, or any MCP client, and in a script.
-- **Isolation enforced in SQL.** The candidate set for a search is `own items UNION items shared into
-  this project`, built in the query. Nothing else is scored. 14 tests, including an end-to-end MCP client run and both directions of
-  the isolation claim.
-- **Local semantic search.** SQLite for items and metadata, a 60 MB local embedding model (model2vec
-  potion-base-32M, 512 dims) for vectors, cosine similarity in process. No cloud, no API key, no account,
-  no network at run time after the first model download.
-- **Verified end to end with a real client.** `demo/transcript.txt` is a run through the official MCP
-  Python SDK client: two projects, three saved items, a query that answers inside its project, the same
-  query empty in the other project, an explicit share, then the same query returning the item marked
-  `shared from Apollo`.
-- **Dashboard, 4 screens** over the same database: projects, capture, project detail with search,
-  and every share in one table.
-- **CLI** for capture, search, context packs, shares and inspection (`contextbridge inspect` shows what
-  is stored where).
+- **Automatic + explicit capture.** A Chrome MV3 extension captures web pages (dwell/scroll gated),
+  YouTube videos (title/description/timestamps + visible transcript panel segments) and
+  ChatGPT/Claude/Gemini conversations via best-effort DOM adapters; selections, notes and manual
+  page captures bypass pause/exclusions while sensitive sites remain blocked. ChatGPT/Claude data
+  exports import through the CLI/API. All paths share one pipeline.
+- **Two-layer memory in one SQLite database.** Raw `capture_events` history is preserved; curated
+  `items` hold decisions, constraints, requirements, findings, implementations, questions, ideas and
+  notes with status (`confirmed_decision`, `ai_suggestion`, `possible_idea`, `unresolved_question`,
+  `sourced_finding`, `verified_discovery`, `completed_implementation`, `constraint`, `requirement`,
+  `user_note`, `activity`), confidence, timestamps and provenance back to source events.
+- **Project routing with a human inbox.** A classifier combines embeddings, project keywords,
+  source policies, domain history and feedback learning. Low-confidence/ambiguous captures wait in
+  a review inbox instead of being guessed; filing or dismissing teaches future classification.
+- **Curation instead of a pile.** SHA-256 fingerprints dedupe re-sends; the same statement from
+  another source corroborates via `item_sources`; near-duplicates corroborate; contradictions become
+  `contradicts` relations; only newer, not-lower-confidence authoritative items supersede older
+  ones while keeping history; `ai_suggestion` never supersedes.
+- **MCP server, 15 tools** over stdio with the official Python SDK: project CRUD/status, save,
+  semantic search, context packs, relations, explicit share/unshare/list, raw activity ingest, inbox
+  listing/classification, item/event deletion. Plus 5 resources (`guide`, `projects`, per-project
+  `memory`/`timeline`, `inbox`) and 2 prompts (`start_project_session`, `capture_decision`). Tested
+  through a real stdio MCP run, not just unit-level calls.
+- **Isolation enforced in SQL.** The candidate set for a search/pack is `own items UNION items
+  explicitly shared into this project`, built in the query before scoring. Sharing is one row,
+  one-directional, reversible, and shared results name their origin.
+- **Privacy defaults.** Pause, per-source switches, excluded domains and sensitive-site/path
+  blocking are enforced in extension and server; secrets are redacted before storage (keys, tokens,
+  private keys, passwords, Luhn-valid cards); sensitive pages are never captured; export and delete
+  (item/event/project) work; the HTTP API uses token auth (hashed or env), origin checks and body
+  limits.
+- **Universal surfaces.** Local dashboard with six screens (Projects, Capture, Inbox, Activity,
+  Shared, Privacy/Settings) and token unlock; full CLI with importers, settings, inbox, relations,
+  export, sync; stdlib HTTP capture API.
+- **Optional AWS integration.** Sanitised S3 snapshot sync merges across devices without deleting
+  local rows (token hash, search log and vectors never leave; newer copy wins per item; vectors
+  recomputed locally). Bedrock embedding backend with fallback. `deploy/aws/` provides a
+  free-tier-aware CloudFormation template + `deploy.py` (`plan`, `bundle`, `bucket`, `stack`,
+  `--dry-run`): private encrypted S3, narrow IAM, one `t4g.micro` Ubuntu arm64 instance, SSH-only
+  default or SSH tunnel, generated server token, systemd service.
 
-## What is deliberately not built
+## What is deliberately not built / not verified live
 
-| Not built | Why |
+| Not built or not verified | Why / status |
 | --- | --- |
-| Accounts, auth, multi-user sync | One person, one machine, one file. Auth would be theatre at this scale. |
-| Cloud storage / AWS services | The demo must not depend on venue wifi or a bill. S3 backup is the described next step, not shipped. |
-| Browser or phone capture | Capture is dashboard, CLI or the AI client. An extension is polish, not the idea. |
-| Dedupe, summarise, decay, rerank | Items are kept exactly as written. Automatic rewriting of memory is a trust problem, not a feature. |
-| Image or file embeddings | Text only. |
-| Vector index (FAISS / sqlite-vec) | Brute force over one project's items is microseconds here. An index is the 100k-item answer, behind the same function. |
+| Live AWS deployment | Implemented and offline-tested (15 cloud tests, dry runs/stubs/template checks), but no AWS account/credentials were available; user runs it in their own account with a budget alarm. Free Tier terms vary; `t4g.micro`, IPv4, EBS, S3, Bedrock can cost. |
+| Real-browser extension E2E | Extension logic/manifest covered by 17 Node tests; unpacked extension was not driven in a real Chrome profile here. DOM adapters for ChatGPT/Claude/Gemini and YouTube transcript are best-effort and need maintenance when markup changes. |
+| Packaged desktop / phone app | Desktop surface is local dashboard + extension + CLI + stdio MCP; no native installer or phone capture. |
+| Multi-user accounts/roles | One API token protects the server; isolation is by project, not by tenant. |
+| Remote MCP transport | MCP is stdio only; optional AWS hosts dashboard/capture API. Use S3 sync or local MCP. |
+| TLS in the built-in server | Plain HTTP; default AWS setup is SSH-tunnel only, add a TLS proxy for direct internet exposure. |
+| Vector index (FAISS/sqlite-vec) | Brute-force cosine over one project's rows is microseconds at this scale; the 100k-item next step sits behind `search()`. |
+| Image/audio/file embeddings or OCR | Text only. |
+| Automatic writing of confirmed memory from AI turns | Assistant turns are stored as `ai_suggestion`, never confirmed decisions; users confirm explicitly. |
 
 ## The three decisions a judge will press on
 
-1. **SQLite, not a cloud database.** Offline, free, zero setup, one file to back up. Cost: single writer,
-   which is irrelevant for one person's notes. WAL keeps the dashboard readable while the server writes.
-2. **Local embeddings, not a hosted API.** No key, no per-query cost, no third party reading project
-   notes, and nothing to fail on stage. Cost: a 60 MB model download once, and slightly weaker recall
-   than a large hosted model. A hashed lexical fallback exists so it runs with no model at all.
-3. **Explicit sharing, not one global namespace.** Silent leakage is what makes memory layers untrustworthy.
-   A share is one row, the item keeps its origin, every result is labelled with where it came from.
+1. **SQLite, not a cloud database.** Offline, free, zero setup, one file to back up. Cost: single
+   writer, which is fine for a personal/team memory layer. WAL keeps the dashboard readable while
+   the MCP server writes. Optional S3 snapshot sync covers cross-device without making the core
+   depend on the network.
+2. **Local embeddings by default, not a hosted API.** No key, no per-query cost, no third party
+   reading project notes, nothing to fail on stage. Cost: a one-time ~60 MB model download (or
+   instant lexical `hash` fallback); slightly weaker recall than a large hosted model. Bedrock is an
+   optional backend behind the same interface.
+3. **Explicit sharing and honest statuses, not one global namespace.** Silent leakage and AI guesses
+   masquerading as decisions are what make memory layers untrustworthy. A share is one row with an
+   origin label; AI suggestions cannot supersede confirmed decisions; low-confidence captures go to
+   a human inbox.
 
 ## What to say when asked "where is the cloud?"
 
-"Nothing here runs on AWS, and that is a decision, not an oversight. The core claim is that an assistant
-can hold project-scoped memory with no account and no network. Putting the store in RDS or the embeddings
-in Bedrock would add a credential and a failure mode to a live demo without making the idea better. The
-AWS-shaped extension is S3 for encrypted backup of the SQLite file, and Bedrock as an optional embedding
-backend behind the same interface - both listed as not built."
+"Core use is local-first by design: no account, no network, no bill on stage. AWS is integrated as
+optional, isolated pieces: private S3 snapshot sync (sanitised so tokens, search log and vectors
+never travel), Bedrock as an optional embedding backend behind the same interface, and a
+free-tier-aware CloudFormation stack that hosts the dashboard/capture API on one small encrypted
+EC2 instance with SSH-only access by default and a generated token. Those are covered by offline
+tests and dry runs; a live deploy was not run here because it needs your own AWS account and
+billing, so the scripts are ready for you to run with a budget alarm."
 
 ## Numbers
 
-- 7 MCP tools, 14 tests, 4 dashboard screens, ~1,900 lines of Python (package, tests, demo) plus ~800 of HTML/CSS/JS.
-- Cold start: model download once (~60 MB), then ~1 s to open the database.
-- Search: one dot product per candidate item inside one project.
+- **15 MCP tools**, 5 resources, 2 prompts; **102 Python tests** across 8 modules + **17 Node
+  extension tests**.
+- Pipeline modules: capture events, privacy/redaction, classifier + feedback, relevance filter,
+  extractor, curation/relations, importers, S3 sync, Bedrock backend, AWS deploy script/template.
+- Six dashboard screens; Chrome MV3 extension with durable retry queue (30 items, backoff to 2h,
+  max 6 attempts).
+- Search: one dot product per candidate item inside one project (ownership isolation already
+  applied in SQL).
 
 ## Repo
 
-`github.com/ptlrudra0/contextbridge` - README (architecture and decisions), `docs/DEMO.md` (live script),
-`demo/transcript.txt` (the verified run), `tests/` (isolation and sharing).
+`github.com/ptlrudra0/contextbridge` — README (overview/architecture/limits), `docs/CAPTURE_API.md`,
+`docs/MCP.md`, `docs/AWS_DEPLOYMENT.md`, `docs/IMPLEMENTATION_STATUS.md`,
+`docs/ContextBridge_Explained.pdf` (plain-language illustrated guide), `docs/DEMO.md` (live script),
+`docs/index.html` (project page), `tests/`, `extension/tests/`.

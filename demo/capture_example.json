@@ -1,0 +1,26 @@
+[
+  {
+    "source": "chrome-extension",
+    "source_kind": "web_page",
+    "url": "https://docs.example.com/postgres-pool",
+    "title": "Postgres connection pool sizing for FastAPI",
+    "content": "The Apollo backend runs FastAPI with a Postgres database. The API gateway and FastAPI backend share a Postgres connection pool, and each backend pod keeps its database connection pool capped at 20 connections. This note records the Postgres connection pool decision for the Apollo backend so the database stays under the RDS limit.",
+    "metadata": {
+      "source_app": "docs.example.com",
+      "captured_via": "demo"
+    },
+    "occurred_at": "2026-12-23T10:00:00Z"
+  },
+  {
+    "source": "chrome-extension",
+    "source_kind": "web_page",
+    "url": "https://example.com/garden-notes",
+    "title": "Community garden volunteer schedule",
+    "content": "The community garden volunteers will meet on Saturday morning to plant tomatoes, repair the wooden fence and sort the seed library. Bring gloves, a water bottle and a sun hat.",
+    "metadata": {
+      "source_app": "example.com",
+      "captured_via": "demo"
+    },
+    "occurred_at": "2026-12-23T10:05:00Z"
+  }
+]

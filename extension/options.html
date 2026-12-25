@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ContextBridge Capture — Settings</title>
+<link rel="stylesheet" href="options.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark" aria-hidden="true"></span>ContextBridge Capture <span class="tag">Settings</span></div>
+  <div class="top-actions">
+    <button id="open-dashboard" class="ghost" type="button">Open dashboard</button>
+    <button id="save" type="button">Save settings</button>
+  </div>
+</header>
+
+<main>
+  <div id="toast" class="toast" hidden></div>
+
+  <section class="panel">
+    <h2>Connection</h2>
+    <p class="muted">Where your ContextBridge dashboard/API is running. Local by default: start it with <code>contextbridge serve</code>.</p>
+    <div class="grid-2">
+      <label class="field"><span>API base URL</span>
+        <input id="apiBase" type="text" placeholder="http://127.0.0.1:8765" autocomplete="off">
+      </label>
+      <label class="field"><span>API token (optional locally)</span>
+        <input id="token" type="password" placeholder="Paste the token generated in the dashboard" autocomplete="off">
+      </label>
+    </div>
+    <p class="muted small">The token is stored only in this browser profile (<code>chrome.storage.local</code>) and sent as a bearer token to the API. Generate or rotate one in the dashboard under Privacy &amp; Settings → API token. Tokens are never shown in page content.</p>
+    <div class="actions">
+      <button id="test" class="ghost" type="button">Save &amp; test connection</button>
+      <span id="conn-status" class="status"></span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Automatic capture</h2>
+    <p class="muted">These switches control the extension on this computer. The server enforces its own pause, per-source switches and excluded domains too.</p>
+    <label class="check big"><input id="paused" type="checkbox"><span><strong>Pause automatic capture</strong> — page visits, YouTube videos and AI chats are ignored. Manual captures (popup buttons, selections, notes) still work.</span></label>
+    <fieldset class="fieldset">
+      <legend>Capture these sources automatically</legend>
+      <label class="check"><input id="captureWeb" type="checkbox"><span>Web pages (after you dwell and read/scroll)</span></label>
+      <label class="check"><input id="captureYouTube" type="checkbox"><span>YouTube videos (title, description, and transcript when the panel is open)</span></label>
+      <label class="check"><input id="captureAiChat" type="checkbox"><span>AI chats on ChatGPT, Claude and Gemini (visible conversation turns)</span></label>
+    </fieldset>
+    <div class="grid-2">
+      <label class="field"><span>Minimum dwell before capturing a page (ms)</span>
+        <input id="minDwellMs" type="number" min="0" max="60000" step="500">
+      </label>
+      <label class="field"><span>Scroll depth needed for long pages (%)</span>
+        <input id="minScrollPercent" type="number" min="0" max="100" step="5">
+      </label>
+    </div>
+    <p class="muted small">Short pages that fit on one screen are captured after the dwell time. Long pages wait until you scroll past the threshold (or stay for a while).</p>
+  </section>
+
+  <section class="panel">
+    <h2>Privacy &amp; redaction</h2>
+    <label class="check big"><input id="redactSecrets" type="checkbox"><span><strong>Redact secrets before sending</strong> — API keys, cloud keys, bearer tokens, private keys, passwords, and Luhn-valid card numbers become <code>[REDACTED]</code>.</span></label>
+    <label class="field"><span>Never capture these domains (one per line, subdomains included)</span>
+      <textarea id="excludedDomains" rows="4" placeholder="bank.example.com&#10;internal.example.org"></textarea>
+    </label>
+    <div class="field">
+      <span>Maximum page characters sent</span>
+      <input id="maxContentChars" type="number" min="1000" max="60000" step="1000">
+    </div>
+    <div class="privacy-note">
+      <strong>Always skipped, even with manual capture:</strong> sign-in and account-security pages, payment and banking sites, password managers, and local/extension pages. Form fields, password inputs and contenteditable boxes are never read by the page extractor.
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Status &amp; retry queue</h2>
+    <div id="status-box" class="status-box">Loading…</div>
+    <div class="actions">
+      <button id="retry" class="ghost" type="button">Retry queued captures now</button>
+      <span id="retry-status" class="status"></span>
+    </div>
+  </section>
+
+  <section class="panel subtle">
+    <h2>How capture works</h2>
+    <ul class="small-list">
+      <li><strong>Web pages:</strong> visible article/main text after dwell + scroll; navigation, forms and hidden elements are skipped.</li>
+      <li><strong>YouTube:</strong> video title, channel, description, current timestamp link, and transcript segments that are present in the page's transcript panel. “With transcript” in the popup opens that panel first; long videos may be virtualized so only rendered segments are captured. No unofficial transcript API is used.</li>
+      <li><strong>AI chats:</strong> visible user/assistant turns on ChatGPT, Claude and Gemini; assistant messages are stored as AI suggestions, not confirmed decisions.</li>
+      <li><strong>Offline:</strong> failed sends wait in a local queue (up to 30 captures) with backoff and retry automatically every minute. Nothing leaves this browser except to your configured API base.</li>
+    </ul>
+  </section>
+</main>
+
+<script src="options.js"></script>
+</body>
+</html>

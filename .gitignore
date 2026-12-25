@@ -4,8 +4,14 @@ __pycache__/
 build/
 dist/
 .venv/
+.pytest_cache/
+.mypy_cache/
 *.db
 *.db-wal
 *.db-shm
 demo.db
 transcript.txt
+deploy/aws/*.pem
+deploy/aws/dist/
+.DS_Store
+Thumbs.db
