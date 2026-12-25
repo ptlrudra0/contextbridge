@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ContextBridge — project memory for AI clients</title>
+<meta name="description" content="Every decision, constraint and finding saved into exactly one project, searched over MCP, shared only when you say so. One SQLite file, no account, no keys.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#17181b;
+  --ink-2:#3b3d43;
+  --muted:#6b6f78;
+  --paper:#f3f4f5;
+  --paper-2:#e9eaec;
+  --card:#ffffff;
+  --line:#e2e4e7;
+  --blue:#314cff;
+  --blue-soft:#e7e9ff;
+  --radius:18px;
+  --max:1240px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Inter Tight","Helvetica Neue",Helvetica,Arial,sans-serif;
+  font-weight:400;font-size:15px;line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+img{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+em{font-style:italic;font-weight:300}
+h1,h2,h3,h4{margin:0;font-weight:500;letter-spacing:-.025em;line-height:1.05}
+p{margin:0}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 32px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+
+/* ---------- nav ---------- */
+.nav{position:absolute;top:0;left:0;right:0;z-index:20;padding:26px 0}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:500;font-size:15px;letter-spacing:-.01em}
+.mark{width:26px;height:26px;border-radius:8px;background:var(--blue);display:grid;place-items:center;flex:none}
+.mark svg{width:14px;height:14px}
+.nav-links{display:flex;align-items:center;gap:26px}
+.nav-links a{font-size:12.5px;color:rgba(255,255,255,.78);transition:color .15s}
+.nav-links a:hover{color:#fff}
+.pill{
+  display:inline-flex;align-items:center;gap:10px;background:#fff;color:var(--ink);
+  border-radius:999px;padding:7px 8px 7px 15px;font-size:12.5px;font-weight:500;
+  border:1px solid transparent;transition:transform .15s,box-shadow .15s;white-space:nowrap;
+}
+.pill:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.pill .arrow{width:22px;height:22px;border-radius:6px;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:11px}
+.pill.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.35);padding:7px 15px}
+.pill.dark{background:var(--ink);color:#fff;border-color:var(--ink);padding:8px 9px 8px 16px}
+.pill.dark .arrow{background:#fff;color:var(--ink)}
+
+/* ---------- hero ---------- */
+.hero{
+  position:relative;min-height:92vh;display:flex;align-items:flex-end;
+  padding:0 0 44px;color:#fff;overflow:hidden;background:#101116;
+}
+.hero-bg{position:absolute;inset:0;overflow:hidden}
+.hero-bg img{width:100%;height:100%;object-fit:cover;object-position:50% 58%;filter:blur(6px) brightness(.4) saturate(.3);transform:scale(1.5)}
+.hero-bg:after{
+  content:"";position:absolute;inset:0;
+  background:
+    linear-gradient(180deg,rgba(16,17,22,.86) 0%,rgba(16,17,22,.62) 30%,rgba(16,17,22,.88) 78%,#101116 100%),
+    radial-gradient(120% 90% at 8% 80%,rgba(16,17,22,.92) 0%,rgba(16,17,22,.2) 70%);
+}
+.hero .wrap{position:relative;z-index:2;width:100%}
+.hero-grid{display:grid;grid-template-columns:1.35fr .8fr;gap:48px;align-items:end}
+h1.hero-h{font-size:clamp(38px,4.6vw,62px);line-height:1.04;letter-spacing:-.035em;font-weight:500}
+h1.hero-h em{font-weight:300;font-style:italic}
+.hero-sub{margin-top:22px;max-width:46ch;font-size:14.5px;line-height:1.6;color:rgba(255,255,255,.72)}
+.hero-cta{margin-top:28px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.hero-cta .textlink{font-size:12.5px;color:rgba(255,255,255,.72);border-bottom:1px solid rgba(255,255,255,.3);padding-bottom:2px}
+.hero-side{display:flex;flex-direction:column;gap:0;align-items:flex-start}
+.stat{padding:14px 0;border-top:1px solid rgba(255,255,255,.16);width:100%}
+.stat b{display:block;font-size:34px;font-weight:400;letter-spacing:-.03em;line-height:1.1}
+.stat span{font-size:11.5px;color:rgba(255,255,255,.6)}
+.stat-note{font-size:12px;color:rgba(255,255,255,.55);margin-top:6px;max-width:26ch}
+.hero-foot{margin-top:52px;display:flex;justify-content:space-between;align-items:center;gap:20px;font-size:11px;color:rgba(255,255,255,.45);letter-spacing:.02em}
+
+/* ---------- section shell ---------- */
+section.block{padding:96px 0}
+.eyebrow{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);margin-bottom:26px}
+.eyebrow:before{content:"";width:5px;height:5px;border-radius:50%;background:var(--blue);flex:none}
+h2{font-size:clamp(28px,3.4vw,44px);letter-spacing:-.03em;line-height:1.06;max-width:20ch}
+h2 em{font-weight:300}
+
+/* ---------- feature cards ---------- */
+.features{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:44px}
+.fcard{background:var(--card);border-radius:14px;padding:16px 16px 18px;display:flex;flex-direction:column;border:1px solid rgba(23,24,27,.045)}
+.fcard .ftop{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--ink-2)}
+.fcard .ftop i{font-style:normal;color:#b6bac1;font-size:10.5px}
+.fcard .art{height:142px;margin:16px 0 18px;display:grid;place-items:center}
+.fcard p{font-size:12px;line-height:1.55;color:var(--muted);margin-top:8px}
+.fcard h3{font-size:14.5px;font-weight:500;letter-spacing:-.01em}
+.fcard .art svg{width:100%;height:100%}
+
+/* ---------- split ---------- */
+.split{display:grid;grid-template-columns:.85fr 1.15fr;gap:56px;align-items:start}
+.list{border-top:1px solid var(--line);margin-top:8px}
+.list .row{padding:18px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:150px 1fr;gap:24px}
+.list .row h4{font-size:14.5px;font-weight:500;letter-spacing:-.01em}
+.list .row p{font-size:12px;color:var(--muted);line-height:1.55}
+.shot{position:relative;border-radius:var(--radius);overflow:hidden;background:#fff;border:1px solid var(--line)}
+.shot img{width:100%}
+.shotcol{display:flex;flex-direction:column;gap:12px}
+.shotcap{font-size:10.5px;color:var(--muted);padding-left:2px}
+.floatcard{
+  background:#fff;border-radius:12px;padding:16px 16px 14px;
+  box-shadow:0 10px 30px rgba(23,24,27,.07);border:1px solid rgba(23,24,27,.05)
+}
+.floatcard .fc-t{font-size:10.5px;color:var(--muted);margin-bottom:10px}
+.bar{display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:10.5px;color:var(--ink-2)}
+.bar .track{flex:1;height:5px;border-radius:3px;background:#eef0f2;overflow:hidden}
+.bar .fill{height:100%;background:var(--blue);border-radius:3px}
+.bar b{font-weight:500;color:#b6bac1;font-size:10px}
+.floatcard .fc-note{font-size:9.5px;color:#b6bac1;margin-top:9px}
+
+/* ---------- dark band ---------- */
+.dark-band{background:var(--ink);color:#fff;border-radius:22px;padding:56px 0 40px;margin:0 24px;overflow:hidden}
+.dark-band .wrap{max-width:1120px}
+.dark-band h2{max-width:22ch;font-weight:400}
+.dark-band .eyebrow{color:rgba(255,255,255,.5)}
+.dark-band .eyebrow:before{background:#fff}
+.orbit{position:relative;height:360px;margin-top:40px}
+.orbit .ring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid rgba(255,255,255,.12);border-radius:50%}
+.ring.r1{width:200px;height:200px}
+.ring.r2{width:440px;height:270px;border-color:rgba(255,255,255,.10)}
+.ring.r3{width:780px;height:330px;border-color:rgba(255,255,255,.07)}
+.orbit .core{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:56px;height:56px;border-radius:16px;background:var(--blue);display:grid;place-items:center}
+.orbit .core svg{width:26px;height:26px}
+.orbit .lbl{position:absolute;font-size:10.5px;color:rgba(255,255,255,.62);white-space:nowrap}
+.lbl.l1{left:2%;top:50%;transform:translateY(-50%)}
+.lbl.l2{left:14%;top:17%}
+.lbl.l3{left:15%;top:77%}
+.lbl.l4{right:3%;top:50%;transform:translateY(-50%)}
+.lbl.l5{right:15%;top:17%}
+.lbl.l6{right:16%;top:77%}
+.lbl.l7{left:50%;top:0;transform:translateX(-50%)}
+.lbl.l8{left:50%;bottom:2px;transform:translateX(-50%)}
+
+/* ---------- statement ---------- */
+.statement{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start}
+.statement h3{font-size:clamp(26px,3vw,38px);letter-spacing:-.03em;line-height:1.08;font-weight:500;max-width:14ch}
+.statement h3 em{font-weight:300}
+.statement .body p{font-size:13.5px;line-height:1.65;color:var(--ink-2);max-width:48ch}
+.tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:26px}
+.tag{font-size:10.5px;color:var(--ink-2);border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:#fff}
+
+/* ---------- image band ---------- */
+.imageband{position:relative;height:min(64vh,520px);overflow:hidden;color:#fff;display:grid;place-items:center;text-align:center}
+.imageband img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;filter:blur(18px) brightness(.3) saturate(.2);transform:scale(1.35)}
+.imageband:after{content:"";position:absolute;inset:0;background:radial-gradient(90% 120% at 50% 50%,rgba(16,17,22,.45),rgba(16,17,22,.9))}
+.imageband .inner{position:relative;z-index:2;padding:0 32px}
+.imageband h2{font-size:clamp(24px,2.8vw,38px);font-weight:400;max-width:26ch;margin:0 auto}
+.imageband p{margin-top:14px;font-size:12.5px;color:rgba(255,255,255,.6)}
+
+/* ---------- chart ---------- */
+.chart-sec{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
+.chart-sec h2{max-width:16ch}
+.chart-card{background:#fff;border-radius:16px;padding:22px;border:1px solid var(--line)}
+.seg{display:inline-flex;background:#f1f2f4;border-radius:999px;padding:3px;gap:2px}
+.seg span{font-size:10.5px;padding:5px 11px;border-radius:999px;color:var(--muted)}
+.seg span.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.donut-wrap{display:flex;align-items:center;gap:26px;margin-top:20px}
+.donut{width:148px;height:148px;border-radius:50%;flex:none;
+  background:conic-gradient(var(--blue) 0 40%,#8f9bff 40% 60%,#c6cbff 60% 80%,#d3d6dc 80% 100%);
+  display:grid;place-items:center;position:relative}
+.donut:before{content:"";position:absolute;inset:20px;background:#fff;border-radius:50%}
+.donut .mid{position:relative;text-align:center}
+.donut .mid b{display:block;font-size:24px;font-weight:500;letter-spacing:-.02em}
+.donut .mid span{font-size:9.5px;color:var(--muted)}
+.legend{display:flex;flex-direction:column;gap:9px;font-size:11px;color:var(--ink-2)}
+.legend i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:7px}
+.chart-note{font-size:9.5px;color:#b6bac1;margin-top:16px}
+
+/* ---------- three cards ---------- */
+.cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:44px}
+.c3{background:#fff;border-radius:14px;padding:26px 22px 24px;border:1px solid rgba(23,24,27,.045);text-align:center}
+.c3 .art{height:120px;display:grid;place-items:center;margin-bottom:16px}
+.c3 .art svg{height:100%}
+.c3 h3{font-size:14.5px;font-weight:500;letter-spacing:-.01em}
+.c3 p{font-size:11.5px;color:var(--muted);line-height:1.55;margin-top:8px;max-width:28ch;margin-left:auto;margin-right:auto}
+
+/* ---------- clients ---------- */
+.clients{text-align:center;padding:88px 0}
+.clients h2{margin:0 auto;max-width:22ch}
+.clients p.sub{margin:16px auto 0;max-width:52ch;font-size:12.5px;color:var(--muted);line-height:1.6}
+.code{max-width:560px;margin:26px auto 0;background:var(--ink);color:#e6e8ec;border-radius:12px;padding:18px 20px;text-align:left;font-size:11.5px;line-height:1.7;overflow-x:auto}
+.code .k{color:#8f9bff}
+.code .s{color:#c8ccd4}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:22px}
+.chip{font-size:10.5px;color:var(--ink-2);background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+
+/* ---------- center cta ---------- */
+.center-cta{position:relative;text-align:center;padding:70px 0 96px}
+.center-cta .core{width:44px;height:44px;border-radius:13px;background:var(--blue);display:grid;place-items:center;margin:0 auto 26px}
+.center-cta .core svg{width:20px;height:20px}
+.center-cta h2{margin:0 auto;max-width:20ch;font-size:clamp(28px,3.4vw,42px)}
+.center-cta p{margin:16px auto 0;max-width:52ch;font-size:13px;color:var(--muted);line-height:1.6}
+.center-cta .btn-row{margin-top:26px;display:flex;justify-content:center}
+.icon-chip{position:absolute;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:10.5px;color:#9aa0a8}
+
+/* ---------- faq ---------- */
+.faq{display:grid;grid-template-columns:.75fr 1.25fr;gap:56px;align-items:start;padding-bottom:96px}
+.faq h2{font-size:clamp(24px,2.6vw,34px);max-width:12ch}
+.faq .intro{font-size:11.5px;color:var(--muted);margin-top:14px;max-width:30ch;line-height:1.6}
+.faq .items{border-top:1px solid var(--line)}
+.faq details{border-bottom:1px solid var(--line);padding:16px 0}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:20px;font-size:13px;color:var(--ink);letter-spacing:-.01em}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary:after{content:"+";color:#b6bac1;font-size:14px;line-height:1}
+.faq details[open] summary:after{content:"–"}
+.faq details p{margin-top:10px;font-size:11.5px;color:var(--muted);line-height:1.65;max-width:62ch}
+
+/* ---------- footer ---------- */
+footer{background:var(--ink);color:#fff;border-radius:22px 22px 0 0;margin:0 24px;padding:52px 0 26px}
+footer .wrap{max-width:1120px}
+.fgrid{display:grid;grid-template-columns:1.3fr repeat(3,.62fr);gap:40px}
+.fbrand{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:500}
+.fbrand .mark{width:22px;height:22px;border-radius:7px}
+footer .lede{font-size:11.5px;color:rgba(255,255,255,.55);margin-top:12px;max-width:26ch;line-height:1.6}
+.fcol h5{margin:0 0 12px;font-size:10.5px;font-weight:500;color:rgba(255,255,255,.4);letter-spacing:.02em}
+.fcol a{display:block;font-size:11.5px;color:rgba(255,255,255,.78);margin-bottom:8px}
+.fcol a:hover{color:#fff}
+.fbottom{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:48px;padding-top:18px;border-top:1px solid rgba(255,255,255,.12);font-size:10.5px;color:rgba(255,255,255,.45)}
+.fbottom a{border-bottom:1px solid rgba(255,255,255,.18)}
+.fine{font-size:9.5px;color:rgba(255,255,255,.28);margin-top:14px;line-height:1.6;max-width:90ch}
+
+/* ---------- responsive ---------- */
+@media (max-width:1000px){
+  .hero-grid{grid-template-columns:1fr;gap:36px}
+  .hero{min-height:auto;padding-top:130px}
+  .hero-side{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
+  .stat-note{grid-column:1/-1}
+  .features{grid-template-columns:1fr 1fr}
+  .split,.statement,.chart-sec,.faq{grid-template-columns:1fr;gap:36px}
+  .fgrid{grid-template-columns:1fr 1fr;gap:32px}
+  .nav-links{display:none}
+}
+@media (max-width:640px){
+  .wrap{padding:0 20px}
+  section.block{padding:64px 0}
+  .features,.cards3,.hero-side{grid-template-columns:1fr}
+  .hero{padding-top:112px}
+  .hero-bg img{object-position:50% 74%;transform:scale(1.8);filter:blur(9px) brightness(.34) saturate(.25)}
+  .icon-chip{display:none}
+  .hero-foot{flex-direction:column;align-items:flex-start;gap:8px;margin-top:32px}
+  .dark-band,footer{margin:0 10px}
+  .dark-band{padding:40px 0 24px}
+  .orbit{height:280px}
+  .ring.r3{width:420px;height:420px}
+  .ring.r2{width:300px;height:300px}
+  .lbl.l2,.lbl.l3,.lbl.l5,.lbl.l6{display:none}
+  .list .row{grid-template-columns:1fr;gap:6px}
+  .floatcard{position:static;width:auto;margin:12px;box-shadow:none}
+  .donut-wrap{flex-direction:column;align-items:flex-start;gap:18px}
+  .imageband{height:auto;padding:64px 0}
+  .fgrid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <span class="mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><path d="M3 17c4-9 14-9 18 0"/><circle cx="12" cy="9" r="1.6" fill="#fff" stroke="none"/></svg>
+      </span>
+      ContextBridge
+    </a>
+    <nav class="nav-links">
+      <a href="#memory">Memory</a>
+      <a href="#tools">Tools</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="pill" href="https://ptlrudra0.github.io/contextbridge/demo/" target="_blank" rel="noopener">Open the demo <span class="arrow">↗</span></a>
+  </div>
+</header>
+
+<section class="hero" id="top">
+  <div class="hero-bg"><img src="img/projects.png" alt="ContextBridge projects screen"></div>
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <h1 class="hero-h">We build<br><em>project memory</em><br>for AI clients</h1>
+        <p class="hero-sub">Every decision, constraint and finding is saved into exactly one project. An assistant asks over MCP and gets only that project's items back. One SQLite file on your laptop, no account, no keys.</p>
+        <div class="hero-cta">
+          <a class="pill" href="https://ptlrudra0.github.io/contextbridge/demo/" target="_blank" rel="noopener">Try the live demo <span class="arrow">↗</span></a>
+          <a class="textlink" href="https://github.com/ptlrudra0/contextbridge" target="_blank" rel="noopener">Read the README</a>
+        </div>
+      </div>
+      <div class="hero-side">
+        <div class="stat"><b>15</b><span>MCP tools, plus resources and prompts</span></div>
+        <div class="stat"><b>102</b><span>Python tests, 17 Node tests</span></div>
+        <div class="stat"><b>0</b><span>API keys, accounts or hosted indexes</span></div>
+        <div class="stat-note">Isolation is a SQL <span class="mono">WHERE</span> clause, built before any scoring happens.</div>
+      </div>
+    </div>
+    <div class="hero-foot">
+      <span>• Built for the AWS SBG CHARUSAT Cloud Project Showcase · 29 December 2026</span>
+      <span>01 — Hero</span>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="memory">
+  <div class="wrap">
+    <div class="eyebrow">Local-first memory</div>
+    <h2>Isolated project memory<br>for <em>multi-project</em> work</h2>
+
+    <div class="features">
+      <article class="fcard">
+        <div class="ftop"><h3>Capture</h3><i>01</i></div>
+        <div class="art">
+          <svg viewBox="0 0 200 120" fill="none" stroke="#c7cbd1" stroke-width="1">
+            <rect x="46" y="16" width="108" height="88" rx="7"/>
+            <path d="M46 32h108"/>
+            <circle cx="56" cy="24" r="1.6" fill="#c7cbd1" stroke="none"/>
+            <circle cx="62" cy="24" r="1.6" fill="#c7cbd1" stroke="none"/>
+            <rect x="58" y="44" width="52" height="5" rx="2.5" fill="#e9ebee" stroke="none"/>
+            <rect x="58" y="58" width="84" height="5" rx="2.5" fill="#e9ebee" stroke="none"/>
+            <rect x="58" y="72" width="64" height="5" rx="2.5" fill="#e9ebee" stroke="none"/>
+            <rect x="58" y="86" width="34" height="7" rx="3.5" fill="#314cff" stroke="none" opacity=".85"/>
+          </svg>
+        </div>
+        <p>The Chrome extension saves the page you are reading, the selection, or a note, with its URL and the reason you kept it.</p>
+      </article>
+
+      <article class="fcard">
+        <div class="ftop"><h3>Classify</h3><i>02</i></div>
+        <div class="art">
+          <svg viewBox="0 0 200 120" fill="none" stroke="#c7cbd1" stroke-width="1">
+            <ellipse cx="100" cy="42" rx="42" ry="14"/>
+            <ellipse cx="100" cy="42" rx="30" ry="10" stroke="#e2e4e7"/>
+            <ellipse cx="100" cy="62" rx="42" ry="14"/>
+            <ellipse cx="100" cy="82" rx="42" ry="14"/>
+            <rect x="72" y="38" width="18" height="5" rx="2.5" fill="#314cff" stroke="none" opacity=".8"/>
+            <rect x="96" y="38" width="12" height="5" rx="2.5" fill="#314cff" stroke="none" opacity=".45"/>
+          </svg>
+        </div>
+        <p>Each item is tagged decision, constraint, finding or note, then filed under one project with its topics and date.</p>
+      </article>
+
+      <article class="fcard">
+        <div class="ftop"><h3>Isolate</h3><i>03</i></div>
+        <div class="art">
+          <svg viewBox="0 0 200 120" fill="none" stroke="#c7cbd1" stroke-width="1">
+            <rect x="30" y="34" width="56" height="52" rx="8"/>
+            <rect x="114" y="34" width="56" height="52" rx="8"/>
+            <path d="M100 20v80" stroke-dasharray="3 4"/>
+            <circle cx="58" cy="60" r="10" stroke="#e2e4e7"/>
+            <circle cx="142" cy="60" r="10" stroke="#e2e4e7"/>
+          </svg>
+        </div>
+        <p>Search builds its candidate set in SQL, inside the project you named. Nothing outside it is loaded, scored or filtered afterwards.</p>
+      </article>
+
+      <article class="fcard">
+        <div class="ftop"><h3>Share</h3><i>04</i></div>
+        <div class="art">
+          <svg viewBox="0 0 200 120" fill="none" stroke="#c7cbd1" stroke-width="1">
+            <circle cx="52" cy="60" r="26"/>
+            <circle cx="148" cy="60" r="26"/>
+            <path d="M84 60h32" stroke="#314cff"/>
+            <path d="M112 55l6 5-6 5" stroke="#314cff" fill="none"/>
+            <circle cx="52" cy="60" r="5" fill="#e9ebee" stroke="none"/>
+            <circle cx="148" cy="60" r="5" fill="#e9ebee" stroke="none"/>
+          </svg>
+        </div>
+        <p>One item, one target project, one row in <span class="mono">shares</span>. Every result says which project it came from.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="tools" style="padding-top:0">
+  <div class="wrap">
+    <div class="split">
+      <div>
+        <div class="eyebrow">Inside one project</div>
+        <div class="list">
+          <div class="row">
+            <h4>Search</h4>
+            <p><span class="mono">search_context</span> — a local embedding model (512 dims) scores candidates in process. Cosine is a dot product of vectors already normalised.</p>
+          </div>
+          <div class="row">
+            <h4>Context pack</h4>
+            <p><span class="mono">get_context_pack</span> — the decisions and constraints worth starting a session with, as one markdown brief.</p>
+          </div>
+          <div class="row">
+            <h4>Inspect</h4>
+            <p><span class="mono">contextbridge inspect</span> — what is stored where, straight from the file. It is ordinary SQLite with WAL on.</p>
+          </div>
+          <div class="row">
+            <h4>Sync</h4>
+            <p>Optional S3 snapshot sync merges two machines. Snapshots are sanitised first, and the feature is off until you configure it.</p>
+          </div>
+        </div>
+      </div>
+      <div class="shotcol">
+        <div class="shot">
+          <img src="img/detail.png" alt="Two stored items in the Apollo project, tagged DECISION and CONSTRAINT">
+        </div>
+        <p class="shotcap">Two items in the Apollo project, from the local dashboard. One decision, one constraint.</p>
+        <div class="floatcard">
+          <div class="fc-t">Items per project</div>
+          <div class="bar"><span>Apollo</span><span class="track"><span class="fill" style="width:100%"></span></span><b>5</b></div>
+          <div class="bar"><span>Orion</span><span class="track"><span class="fill" style="width:60%"></span></span><b>3</b></div>
+          <div class="bar"><span>Showcase</span><span class="track"><span class="fill" style="width:40%"></span></span><b>2</b></div>
+          <div class="fc-note">Demo data from the browser build</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" style="padding-top:0" id="architecture">
+  <div class="dark-band">
+    <div class="wrap">
+      <div class="eyebrow">Architecture</div>
+      <h2>A server, one file, and a <em>boundary</em> between projects.</h2>
+      <div style="margin-top:26px"><a class="pill ghost" href="https://github.com/ptlrudra0/contextbridge#architecture" target="_blank" rel="noopener">Read the architecture</a></div>
+      <div class="orbit">
+        <div class="ring r3"></div>
+        <div class="ring r2"></div>
+        <div class="ring r1"></div>
+        <span class="lbl l7">MCP client</span>
+        <span class="lbl l1">JSON-RPC over stdio</span>
+        <span class="lbl l4">store</span>
+        <span class="lbl l2">tools · resources · prompts</span>
+        <span class="lbl l5">embeddings</span>
+        <span class="lbl l3">SQLite · WAL</span>
+        <span class="lbl l6">shares</span>
+        <span class="lbl l8">one file on disk</span>
+        <div class="core">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><path d="M3 17c4-9 14-9 18 0"/><circle cx="12" cy="9" r="1.6" fill="#fff" stroke="none"/></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block">
+  <div class="wrap">
+    <div class="statement">
+      <h3>SQLite at the centre,<br><em>not a black box</em></h3>
+      <div class="body">
+        <p>Every item is a row you can open, grep, back up or delete. There is no vector service to pay for and no dashboard that owns your notes. Vectors are stored as float32 blobs with their norm, scored in process: at a few thousand items per project that is faster than an index and one less thing to keep in sync.</p>
+        <div class="tags">
+          <span class="tag">Python 3.10+</span>
+          <span class="tag">SQLite · WAL</span>
+          <span class="tag">model2vec embeddings</span>
+          <span class="tag">Chrome MV3 extension</span>
+          <span class="tag">S3 sync, optional</span>
+          <span class="tag">MIT</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="imageband">
+  <img src="img/detail.png" alt="">
+  <div class="inner">
+    <h2>Project memory that stays on the machine it was written on.</h2>
+    <p>Nothing leaves by default. S3 sync is opt-in and sanitised before it goes.</p>
+  </div>
+</section>
+
+<section class="block">
+  <div class="wrap">
+    <div class="chart-sec">
+      <div>
+        <div class="eyebrow">Item kinds</div>
+        <h2>See what a project actually holds.</h2>
+        <p style="margin-top:18px;font-size:13px;color:var(--muted);max-width:40ch;line-height:1.6">Four kinds, chosen when the item is saved: a decision that was made, a constraint it has to live with, a finding from running it, or a note.</p>
+      </div>
+      <div class="chart-card">
+        <div class="seg"><span class="on">All items</span><span>Decisions</span><span>Constraints</span></div>
+        <div class="donut-wrap">
+          <div class="donut"><div class="mid"><b>5</b><span>items</span></div></div>
+          <div class="legend">
+            <span><i style="background:#314cff"></i>Decisions · 2</span>
+            <span><i style="background:#8f9bff"></i>Constraint · 1</span>
+            <span><i style="background:#c6cbff"></i>Finding · 1</span>
+            <span><i style="background:#d3d6dc"></i>Note · 1</span>
+          </div>
+        </div>
+        <div class="chart-note">Apollo project, demo data</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" style="padding-top:0">
+  <div class="wrap">
+    <div class="cards3">
+      <article class="c3">
+        <div class="art">
+          <svg viewBox="0 0 120 100" fill="none" stroke="#c7cbd1" stroke-width="1">
+            <ellipse cx="60" cy="30" rx="30" ry="11"/>
+            <path d="M30 30v40c0 6 13 11 30 11s30-5 30-11V30"/>
+            <path d="M30 50c0 6 13 11 30 11s30-5 30-11" stroke="#e2e4e7"/>
+          </svg>
+        </div>
+        <h3>Local by default</h3>
+        <p>One file at <span class="mono">~/.contextbridge/contextbridge.db</span>. Back it up with cp.</p>
+      </article>
+      <article class="c3">
+        <div class="art">
+          <svg viewBox="0 0 120 100" fill="none" stroke="#c7cbd1" stroke-width="1">
+            <rect x="18" y="18" width="84" height="64" rx="7"/>
+            <path d="M18 34h84" stroke="#e2e4e7"/>
+            <path d="M30 48h10M30 58h18M30 68h26" stroke="#c7cbd1"/>
+            <path d="M72 52l6 6-6 6" stroke="#314cff"/>
+            <path d="M60 58h18" stroke="#314cff"/>
+          </svg>
+        </div>
+        <h3>MCP native</h3>
+        <p>Speaks the Model Context Protocol over stdio. A config block is the whole integration.</p>
+      </article>
+      <article class="c3">
+        <div class="art">
+          <svg viewBox="0 0 120 100" fill="none" stroke="#c7cbd1" stroke-width="1">
+            <path d="M40 66a16 16 0 01-2-32 22 22 0 0142-4 14 14 0 011 28"/>
+            <path d="M46 74h28l-4 18H50z"/>
+            <path d="M46 74c0-5 6-9 14-9s14 4 14 9" stroke="#e2e4e7"/>
+          </svg>
+        </div>
+        <h3>Optional AWS</h3>
+        <p>S3 snapshot sync for two machines, Bedrock embeddings if you want them. Off unless you turn it on.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="clients">
+  <div class="wrap">
+    <h2>Any client that speaks<br><em>MCP over stdio</em>.</h2>
+    <p class="sub">Claude Desktop and Cursor configs ship in the repo. The server keeps no state between calls, so a client can restart it whenever it likes.</p>
+    <div class="code"><pre style="margin:0"><code>{
+  <span class="k">"mcpServers"</span>: {
+    <span class="k">"contextbridge"</span>: {
+      <span class="k">"command"</span>: <span class="s">"python"</span>,
+      <span class="k">"args"</span>: [<span class="s">"-m"</span>, <span class="s">"contextbridge.server"</span>]
+    }
+  }
+}</code></pre></div>
+    <div class="chips">
+      <span class="chip">Claude Desktop</span>
+      <span class="chip">Cursor</span>
+      <span class="chip">MCP SDK clients</span>
+      <span class="chip">Browser demo · sql.js</span>
+    </div>
+  </div>
+</section>
+
+<section class="center-cta">
+  <span class="icon-chip" style="left:9%;top:20%">stdio</span>
+  <span class="icon-chip" style="left:19%;top:64%">SQLite</span>
+  <span class="icon-chip" style="right:9%;top:20%">MCP</span>
+  <span class="icon-chip" style="right:19%;top:64%">markdown</span>
+  <div class="wrap">
+    <div class="core">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><path d="M3 17c4-9 14-9 18 0"/><circle cx="12" cy="9" r="1.6" fill="#fff" stroke="none"/></svg>
+    </div>
+    <h2>Built to stop your assistant starting from zero.</h2>
+    <p>A session opens with <span class="mono">get_context_pack</span>: the decisions and constraints that matter for this project, as markdown. Work happens, <span class="mono">save_context</span> writes back, and the next session starts where this one stopped.</p>
+    <div class="btn-row"><a class="pill dark" href="https://ptlrudra0.github.io/contextbridge/demo/" target="_blank" rel="noopener">Open the live demo <span class="arrow">↗</span></a></div>
+  </div>
+</section>
+
+<div class="wrap">
+  <div class="faq">
+    <div>
+      <div class="eyebrow">FAQ</div>
+      <h2>Frequently asked questions</h2>
+      <p class="intro">The short answers are in the README too, next to the trade-offs.</p>
+    </div>
+    <div class="items">
+      <details open>
+        <summary>Does anything leave my machine?</summary>
+        <p>No. Storage is a local SQLite file and the embedding model runs on CPU. The only network call is S3 snapshot sync, which you have to configure and which sanitises the snapshot first.</p>
+      </details>
+      <details>
+        <summary>How is this different from a notes app?</summary>
+        <p>A notes app has one pile. Here every item belongs to exactly one project, and a search cannot see across that line unless a share row exists for that item and that target project.</p>
+      </details>
+      <details>
+        <summary>What actually stops projects leaking into each other?</summary>
+        <p>The candidate set is built in SQL inside the project before scoring starts, so nothing outside it is ever loaded. <span class="mono">tests/test_core.py</span> asserts isolation in both directions.</p>
+      </details>
+      <details>
+        <summary>Do I need an API key or a vector database?</summary>
+        <p>Neither. model2vec is a small static model, downloaded once on first run, then offline. Vectors are float32 blobs scored by dot product in process.</p>
+      </details>
+      <details>
+        <summary>What runs in the browser demo?</summary>
+        <p>sql.js with the same schema and the same isolation query, seeded with two projects. Search there is TF-IDF: it matches words, not meaning. The Python build is the one with real embeddings.</p>
+      </details>
+      <details>
+        <summary>What is deliberately not built?</summary>
+        <p>No accounts, no multi-user sync, no image or PDF embeddings, no summarising or decay. They are listed under "what is deliberately not built" in the README rather than half-shipped.</p>
+      </details>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <div class="fgrid">
+      <div>
+        <div class="fbrand">
+          <span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><path d="M3 17c4-9 14-9 18 0"/><circle cx="12" cy="9" r="1.6" fill="#fff" stroke="none"/></svg></span>
+          ContextBridge
+        </div>
+        <p class="lede">Project-aware memory for AI clients, over MCP. One person, one machine, one file.</p>
+        <div style="margin-top:18px"><a class="pill" href="https://github.com/ptlrudra0/contextbridge" target="_blank" rel="noopener">Get the repo <span class="arrow">↗</span></a></div>
+      </div>
+      <div class="fcol">
+        <h5>Product</h5>
+        <a href="#memory">Memory</a>
+        <a href="#tools">Tools</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#faq">FAQ</a>
+      </div>
+      <div class="fcol">
+        <h5>Docs</h5>
+        <a href="https://github.com/ptlrudra0/contextbridge#readme" target="_blank" rel="noopener">README</a>
+        <a href="https://github.com/ptlrudra0/contextbridge/blob/main/docs/MCP.md" target="_blank" rel="noopener">MCP reference</a>
+        <a href="https://github.com/ptlrudra0/contextbridge/blob/main/docs/AWS_DEPLOYMENT.md" target="_blank" rel="noopener">AWS deployment</a>
+        <a href="https://github.com/ptlrudra0/contextbridge/blob/main/docs/DEMO.md" target="_blank" rel="noopener">Demo script</a>
+      </div>
+      <div class="fcol">
+        <h5>Elsewhere</h5>
+        <a href="https://github.com/ptlrudra0/contextbridge" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://ptlrudra0.github.io/contextbridge/demo/" target="_blank" rel="noopener">Browser demo</a>
+        <a href="https://github.com/ptlrudra0/contextbridge/blob/main/LICENSE" target="_blank" rel="noopener">MIT license</a>
+      </div>
+    </div>
+    <div class="fbottom">
+      <span>© 2026 Rudy Patel</span>
+      <span>Built for the AWS SBG CHARUSAT Cloud Project Showcase · 29 December 2026</span>
+    </div>
+    <p class="fine">ContextBridge stores context locally in SQLite and serves it to MCP clients over stdio. Numbers on this page come from the repository: 15 MCP tools, 102 Python tests across 8 modules, 17 Node tests, MIT licensed. Demo figures are the seeded Apollo project, not customer data.</p>
+  </div>
+</footer>
+
+</body>
+</html>
