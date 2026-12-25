@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ContextBridge - project-aware memory for AI clients</title>
+<meta name="description" content="A working, local-first memory layer for AI clients. Separate memory per project, search inside one project, explicit sharing between projects.">
+<link rel="stylesheet" href="./app/app.css">
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="#/projects"><span class="mark" aria-hidden="true"></span>ContextBridge</a>
+  <nav>
+    <a href="#/projects" data-nav="projects">Projects</a>
+    <a href="#/capture" data-nav="capture">Capture</a>
+    <a href="#/shared" data-nav="shared">Shared</a>
+    <a href="./about.html">About</a>
+  </nav>
+  <span class="status" id="status">starting</span>
+  <a class="repo" href="https://github.com/ptlrudra0/contextbridge">Repo</a>
+</header>
+
+<main id="view" class="view" aria-live="polite">
+  <p class="booting" id="booting">Loading SQLite and opening the local database…</p>
+</main>
+
+<footer class="slim">
+  <span>Runs in this browser only</span>
+  <span class="dot">·</span>
+  <a href="./about.html">What runs where</a>
+  <span class="dot">·</span>
+  <a href="https://github.com/ptlrudra0/contextbridge">Source</a>
+</footer>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="./app/sql-wasm.js"></script>
+<script type="module" src="./app/ui.js"></script>
+</body>
+</html>
